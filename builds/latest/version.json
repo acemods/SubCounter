@@ -1,7 +1,7 @@
 {
- "version": "14.7",
- "app": "SubCounter-v14.7-APP-ONLY.bin",
- "size": 1863328,
- "md5": "4f1d800e3212ad128570991675afc86b",
- "notes": "Home Assistant: Find sensors now lists every sensor with a tick box, rooms can be removed with ×, and up to 10 rooms."
+ "version": "14.8",
+ "app": "SubCounter-v14.8-APP-ONLY.bin",
+ "size": 1882624,
+ "md5": "9b83c3310159da631f110471df382e8e",
+ "notes": "New Claude app: your Claude 5-hour and weekly usage limits from Home Assistant, with reset countdowns, 80%/95% pop-ups, a dashboard card and graph."
 }

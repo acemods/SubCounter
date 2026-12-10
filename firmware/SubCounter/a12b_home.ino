@@ -65,6 +65,19 @@ void haCleanFiles() {
   for (int k = 0; k < ng; k++) LittleFS.remove(gone[k]);
 }
 time_t haLastRec = 0;
+// add one reading to a history file; about once a day, drop readings older than 31 days
+void haAppend(const String &p, const HaSample &smp, time_t now) {
+  File f = LittleFS.open(p, "a"); if (!f) return;
+  f.write((uint8_t *)&smp, sizeof(smp)); f.close();
+  File rf = LittleFS.open(p, "r"); HaSample first; bool old = false;
+  if (rf) { old = rf.read((uint8_t *)&first, sizeof(first)) == sizeof(first) && now - (time_t)first.t > HA_HIST_AGE + 86400; rf.close(); }
+  if (!old) return;
+  File in = LittleFS.open(p, "r"), out = LittleFS.open("/hatmp.bin", "w"); HaSample q;
+  while (in && out && in.read((uint8_t *)&q, sizeof(q)) == sizeof(q)) if (now - (time_t)q.t <= HA_HIST_AGE) out.write((uint8_t *)&q, sizeof(q));
+  if (in) in.close(); if (out) out.close();
+  LittleFS.remove(p); LittleFS.rename("/hatmp.bin", p);
+}
+#define CL_HIST "/cl.bin"                        // Claude usage: session % in t10, weekly % in h10
 void haRecord() {
   if (!fsOk || !timeValid()) return;
   time_t now = nowT();
@@ -74,31 +87,28 @@ void haRecord() {
   for (int i = 0; i < haN; i++) {
     HaRoom &r = haRoom[i];
     if (!r.at || millis() - r.at > 120000UL) continue;          // nothing fresh from this room
-    HaSample s = { (uint32_t)now, isnan(r.t) || !r.tEnt.length() ? (int16_t)HA_NA_T : (int16_t)lroundf(r.t * 10),
-                   isnan(r.h) || !r.hEnt.length() ? (uint16_t)HA_NA_H : (uint16_t)lroundf(r.h * 10) };
-    if (s.t10 == HA_NA_T && s.h10 == HA_NA_H) continue;
-    String p = haHistPath(r);
-    File f = LittleFS.open(p, "a"); if (!f) continue;
-    f.write((uint8_t *)&s, sizeof(s)); f.close();
-    // about once a day, drop readings older than 31 days
-    File rf = LittleFS.open(p, "r"); HaSample first; bool old = false;
-    if (rf) { old = rf.read((uint8_t *)&first, sizeof(first)) == sizeof(first) && now - (time_t)first.t > HA_HIST_AGE + 86400; rf.close(); }
-    if (old) {
-      File in = LittleFS.open(p, "r"), out = LittleFS.open("/hatmp.bin", "w"); HaSample q;
-      while (in && out && in.read((uint8_t *)&q, sizeof(q)) == sizeof(q)) if (now - (time_t)q.t <= HA_HIST_AGE) out.write((uint8_t *)&q, sizeof(q));
-      if (in) in.close(); if (out) out.close();
-      LittleFS.remove(p); LittleFS.rename("/hatmp.bin", p);
-    }
+    HaSample smp = { (uint32_t)now, isnan(r.t) || !r.tEnt.length() ? (int16_t)HA_NA_T : (int16_t)lroundf(r.t * 10),
+                     isnan(r.h) || !r.hEnt.length() ? (uint16_t)HA_NA_H : (uint16_t)lroundf(r.h * 10) };
+    if (smp.t10 == HA_NA_T && smp.h10 == HA_NA_H) continue;
+    haAppend(haHistPath(r), smp, now);
+  }
+  if (clOn() && clAt && millis() - clAt < 120000UL && (!isnan(clSess) || !isnan(clWeek))) {
+    HaSample smp = { (uint32_t)now, isnan(clSess) ? (int16_t)HA_NA_T : (int16_t)lroundf(clSess * 10), isnan(clWeek) ? (uint16_t)HA_NA_H : (uint16_t)lroundf(clWeek * 10) };
+    haAppend(CL_HIST, smp, now);
   }
 }
 
+void clStore(const String *st, const String *unit, const int *code, const String *ent);
+#define HA_POLL_MAX (HA_MAX * 2 + 4)
 void haPoll() {
   if (!haOn()) return;
   String base = haBase(cfgHaUrl), auth = "Bearer " + cfgHaToken;
   bool tls = base.startsWith("https://");
-  String ent[HA_MAX * 2]; float val[HA_MAX * 2]; String unit[HA_MAX * 2]; int code[HA_MAX * 2]; int nj = 0;
+  String ent[HA_POLL_MAX], st[HA_POLL_MAX], unit[HA_POLL_MAX]; int code[HA_POLL_MAX]; int nj = 0;
   for (int i = 0; i < haN; i++) { ent[nj++] = haRoom[i].tEnt; ent[nj++] = haRoom[i].hEnt; }
-  for (int j = 0; j < nj; j++) { val[j] = NAN; code[j] = 0; }
+  int cl0 = nj;                                   // then the four Claude sensors (any may be blank)
+  ent[nj++] = cfgClSess; ent[nj++] = cfgClWeek; ent[nj++] = cfgClSessR; ent[nj++] = cfgClWeekR;
+  for (int j = 0; j < nj; j++) code[j] = 0;
   JsonDocument filter; filter["state"] = true; filter["attributes"]["unit_of_measurement"] = true;
   {
     NetIO io;                                    // the screen and web pages keep going while we wait
@@ -113,7 +123,7 @@ void haPoll() {
         String body = http.getString();
         JsonDocument d;
         if (!deserializeJson(d, body, DeserializationOption::Filter(filter))) {
-          val[j] = haNum(d["state"] | "");
+          st[j] = String((const char *)(d["state"] | ""));
           unit[j] = String((const char *)(d["attributes"]["unit_of_measurement"] | ""));
         }
       }
@@ -129,10 +139,14 @@ void haPoll() {
       if (!ent[j].length()) continue;
       if (code[j] == 200) {
         any = true; haRoom[i].at = millis();
-        if (w == 0) { haRoom[i].t = val[j]; haRoom[i].unit = unit[j]; } else haRoom[i].h = val[j];
+        float v = haNum(st[j].c_str());
+        if (w == 0) { haRoom[i].t = v; haRoom[i].unit = unit[j]; } else haRoom[i].h = v;
       } else if (!err.length() && code[j] != 0) err = code[j] == 404 ? "Sensor not found: " + ent[j] : haCodeText(code[j]);
     }
   }
+  for (int j = cl0; j < nj; j++)
+    if (ent[j].length() && code[j] != 200 && code[j] != 0 && !err.length()) err = code[j] == 404 ? "Sensor not found: " + ent[j] : haCodeText(code[j]);
+  if (clOn()) { clStore(st + cl0, unit + cl0, code + cl0, ent + cl0); if (clAt && millis() - clAt < 5000) any = true; }
   haErr = err;
   if (any) { haOkAt = millis(); haRecord(); }
   netHaRefreshed = true;
@@ -247,13 +261,13 @@ function haMsg(t){document.getElementById('hamsg').textContent=t}
 function haMore(){const r=haRows().find(r=>r.style.display=='none');if(!r){haMsg('That\'s the most rooms the board can show. Remove one first.');return}r.style.display='';r.querySelector('.nm').focus()}
 function haClear(r){haVals(r).forEach(i=>i.value='');r.style.display='none'}
 function haDel(b){haClear(b.closest('.har'));if(!haRows().some(r=>r.style.display!='none'))haRows()[0].style.display='';haList()}
-function haGroups(){const g={};for(const x of HAS){const k=x.e.replace(/_(temperature|humidity)(_\d+)?$/,'$2');if(!g[k])g[k]={n:x.n.replace(/ (temperature|humidity)$/i,'')};g[k][x.c]=x}
+function haGroups(){const g={};for(const x of HAS){if(x.c!='t'&&x.c!='h')continue;const k=x.e.replace(/_(temperature|humidity)(_\d+)?$/,'$2');if(!g[k])g[k]={n:x.n.replace(/ (temperature|humidity)$/i,'')};g[k][x.c]=x}
  const L=Object.values(g),seen={};for(const v of L){const c=seen[v.n]=(seen[v.n]||0)+1;if(c>1)v.n+=' '+c}return L}
 function haUsed(){return new Set(haRows().flatMap(r=>[...r.querySelectorAll('[data-e]')].map(i=>i.value)).filter(Boolean))}
 function haSel(r){r.querySelectorAll('[data-e]').forEach(i=>{if(i.tagName=='SELECT')return;const c=i.dataset.e,s=document.createElement('select');s.name=i.name;s.dataset.e=c;
- s.append(new Option(c=='t'?'No temperature sensor':'No humidity sensor',''));const list=HAS.filter(x=>x.c==c);
+ s.append(new Option({t:'No temperature sensor',h:'No humidity sensor'}[c]||'None',''));const list=HAS.filter(x=>x.c==c);
  if(i.value&&!list.some(x=>x.e==i.value))s.append(new Option(i.value+' (not in Home Assistant now)',i.value));
- for(const x of list)s.append(new Option(x.v+(x.u||'')+'  ·  '+x.e.replace(/^sensor\./,''),x.e));s.value=i.value;s.onchange=haList;i.replaceWith(s)})}
+ for(const x of list)s.append(new Option((c=='r'?x.v.slice(0,16).replace('T',' '):x.v+(x.u||''))+'  ·  '+x.e.replace(/^sensor\./,''),x.e));s.value=i.value;s.onchange=haList;i.replaceWith(s)})}
 function haList(){const box=document.getElementById('halist');box.textContent='';if(!HAS.length)return;const used=haUsed();
  const hd=document.createElement('label');hd.textContent='Sensors in Home Assistant (tick to show on the board)';box.append(hd);
  for(const g of haGroups()){const l=document.createElement('label');l.className='hal';const cb=document.createElement('input');cb.type='checkbox';
@@ -269,20 +283,27 @@ function haTick(g,on){const rows=haRows();
  else for(const r of rows){const t=r.querySelector('[data-e=t]').value,h=r.querySelector('[data-e=h]').value;if((g.t&&t==g.t.e)||(g.h&&h==g.h.e))haClear(r)}
  if(!rows.some(r=>r.style.display!='none'))rows[0].style.display='';
  haList()}
+// Claude usage: turn its four boxes into lists of the Claude sensors and pick the likely ones
+function clFill(){const box=document.getElementById('clbox');if(!box)return'';const n=HAS.filter(x=>x.c=='u'||x.c=='r').length;
+ if(!n)return' No Claude usage sensors found (see the help link under Claude usage).';haSel(box);let picked=0;
+ const other=/sonnet|opus|fable|haiku|design|extra|credit|limit_usage$/;
+ const pick=(sel,c,re)=>{if(sel.value)return;const L=HAS.filter(x=>x.c==c&&re.test(x.e)),b=L.find(x=>!other.test(x.e))||L[0];if(b){sel.value=b.e;picked++}};
+ const g=k=>box.querySelector('[name='+k+']');pick(g('cls'),'u',/session/);pick(g('clw'),'u',/week/);pick(g('clsr'),'r',/session/);pick(g('clwr'),'r',/week/);
+ return ` Found ${n} Claude usage sensor${n==1?'':'s'}`+(picked?` and picked ${picked} under Claude usage \u2013 check them`:'')+'.'}
 function haFind(){const u=document.getElementById('haurl'),t=document.getElementById('hatoken');haMsg('Asking Home Assistant...');
  fetch('/ha/find',{method:'POST',body:new URLSearchParams({url:u.value,token:t.value})}).then(r=>r.json()).then(j=>{if(j.err){haMsg(j.err);return}
   if(j.url&&j.url!=u.value.replace(/\/+$/,''))u.value=j.url;HAS=j.s||[];haRows().forEach(haSel);
   let auto=0;if(!haUsed().size)for(const g of haGroups())if(g.t&&g.h&&haRows().some(haEmpty)){haTick(g,true);auto++}
-  haList();
-  haMsg(`Found ${j.nT} temperature and ${j.nH} humidity sensor${j.nH==1?'':'s'}`+(HAS.length<j.nT+j.nH?` (listing the first ${HAS.length})`:'')+'. '+
-   (auto?`Ticked ${auto} that have both temperature and humidity. `:'')+'Tick the ones you want, rename the rooms if you like, then press Save.')})
+  haList();const cl=clFill();
+  haMsg(`Found ${j.nT} temperature and ${j.nH} humidity sensor${j.nH==1?'':'s'}`+(HAS.length<j.nT+j.nH+(j.nC||0)?` (listing the first ${HAS.length})`:'')+'. '+
+   (auto?`Ticked ${auto} that have both temperature and humidity. `:'')+'Tick the ones you want, rename the rooms if you like, then press Save.'+cl)})
  .catch(()=>haMsg('No answer from the board.'))}
 </script>)JS";
 
 // ── Settings: "Find sensors" ────────────────────────────────────────────────
 // Reads /api/states one entity at a time (a big house can have thousands of entities, far
 // more than fits in memory at once) and keeps only temperature and humidity sensors.
-int haFindAt(const String &base, const String &token, JsonArray out, int &nT, int &nH) {
+int haFindAt(const String &base, const String &token, JsonArray out, int &nT, int &nH, int &nC) {
   bool tls = base.startsWith("https://");
   JsonDocument filter;
   filter["entity_id"] = true; filter["state"] = true;
@@ -302,11 +323,20 @@ int haFindAt(const String &base, const String &token, JsonArray out, int &nT, in
         if (deserializeJson(e, s, DeserializationOption::Filter(filter))) break;
         String id = e["entity_id"] | "";
         String dc = e["attributes"]["device_class"] | "";
-        if (!id.startsWith("sensor.") || (dc != "temperature" && dc != "humidity")) continue;
-        if (dc == "temperature") nT++; else nH++;
-        if (out.size() >= 100) continue;
+        if (!id.startsWith("sensor.")) continue;
+        const char *c = nullptr;
+        if (dc == "temperature") { c = "t"; nT++; }
+        else if (dc == "humidity") { c = "h"; nH++; }
+        else {                                        // Claude usage sensors: a % or a reset time, with "claude" in the name
+          String nm = e["attributes"]["friendly_name"] | ""; nm.toLowerCase();
+          if (id.indexOf("claude") < 0 && nm.indexOf("claude") < 0) continue;
+          String u = e["attributes"]["unit_of_measurement"] | "";
+          if (dc == "timestamp") c = "r"; else if (u == "%") c = "u"; else continue;
+          nC++;
+        }
+        if (out.size() >= 120) continue;
         JsonObject o = out.add<JsonObject>();
-        o["e"] = id; o["c"] = dc == "temperature" ? "t" : "h";
+        o["e"] = id; o["c"] = c;
         o["n"] = String((const char *)(e["attributes"]["friendly_name"] | id.c_str()));
         o["v"] = String((const char *)(e["state"] | "")); o["u"] = String((const char *)(e["attributes"]["unit_of_measurement"] | ""));
       } while (s.findUntil(",", "]"));
@@ -325,8 +355,8 @@ void handleHomeHist() {
   server.setContentLength(CONTENT_LENGTH_UNKNOWN);
   server.send(200, "application/json", "");
   server.sendContent("[");
-  if (r >= 0 && r < haN && fsOk) {
-    File f = LittleFS.open(haHistPath(haRoom[r]), "r");
+  if (((r >= 0 && r < haN) || r == -1) && fsOk) {         // r=-1: Claude usage
+    File f = LittleFS.open(r == -1 ? String(CL_HIST) : haHistPath(haRoom[r]), "r");
     if (f) {
       time_t from = nowT() - (time_t)days * 86400; long lastB = -1;
       String chunk; bool first = true; HaSample s;
@@ -356,14 +386,14 @@ void handleHaFind() {
   if (!base.length() || !token.length()) { doc["err"] = "Type the Home Assistant address and paste a token first."; }
   else {
     JsonArray list = doc["s"].to<JsonArray>();
-    int nT = 0, nH = 0;
-    int code = haFindAt(base, token, list, nT, nH);
+    int nT = 0, nH = 0, nC = 0;
+    int code = haFindAt(base, token, list, nT, nH, nC);
     if (code < 0 && !haHasPort(base)) {           // Home Assistant normally listens on port 8123
       String alt = base + ":8123";
-      int c2 = haFindAt(alt, token, list, nT, nH);
+      int c2 = haFindAt(alt, token, list, nT, nH, nC);
       if (c2 > 0) { code = c2; base = alt; }
     }
-    doc["url"] = base; doc["code"] = code; doc["nT"] = nT; doc["nH"] = nH;
+    doc["url"] = base; doc["code"] = code; doc["nT"] = nT; doc["nH"] = nH; doc["nC"] = nC;
     if (code != 200) doc["err"] = haCodeText(code) + (code < 0 ? " at " + base + ". Is the address right? Home Assistant usually uses port 8123, e.g. http://192.168.1.20:8123" : "");
   }
   String out; serializeJson(doc, out);

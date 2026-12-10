@@ -58,7 +58,7 @@
 #undef INADDR_NONE
 #endif
 #define HOSTNAME "subcounter"
-#define FW_VERSION "14.7"     // shown on start-up, home menu, settings, update page and dashboard
+#define FW_VERSION "14.8"     // shown on start-up, home menu, settings, update page and dashboard
 
 // ── Pins (ESP32-C6 version of the board) ────────────────────────────────────
 #define LCD_SCK   1
@@ -111,6 +111,7 @@ uint16_t C_GOLD   = 0xFEA0;          // accent colour (headings, highlights)
 #define C_PURPLE  0x901F
 #define C_TWITCH  0x923F   // Twitch purple #9146FF
 #define C_HA      0x1DFE   // Home Assistant blue #18BCF2
+#define C_CLAUDE  0xDBAA   // warm orange #D97757 (Claude usage)
 #define C_GREEN   0x07E0
 #define C_BLUE    0x4D7F
 
@@ -163,7 +164,7 @@ bool board = false;        // leaderboard / race showing
 bool raceView = false;     // (when board) showing the race instead of the leaderboard
 long shownSubs = -1;
 
-enum AlertType { A_GAIN, A_MILESTONE, A_OVERTAKE, A_VIEWS, A_LIVE, A_RECORD };
+enum AlertType { A_GAIN, A_MILESTONE, A_OVERTAKE, A_VIEWS, A_LIVE, A_RECORD, A_CLAUDE };
 struct Alert { AlertType type; int idx; int idx2; long delta; long total; };
 Alert alerts[MAX_CH * 2];
 int numAlerts = 0;
@@ -171,7 +172,7 @@ int jumpToCh = -1;
 // Phone notifications (ntfy): alerts are also queued here and sent by the network task
 String cfgNtfy;                                   // ntfy topic ("" = off)
 String cfgNtfyServer = "https://ntfy.sh";
-int    cfgNtfyMask = 1 | 2 | 4 | 8 | 16;          // 1 milestones, 2 went live, 4 records, 8 overtakes, 16 video views, 32 every new subscriber (your channel)
+int    cfgNtfyMask = 1 | 2 | 4 | 8 | 16 | 64;     // 1 milestones, 2 went live, 4 records, 8 overtakes, 16 video views, 32 every new subscriber (your channel), 64 Claude usage
 struct Note { String title, msg, tags, click; };
 Note noteQ[8]; int noteN = 0;
 void queueNote(const String &title, const String &msg, const char *tags, const String &click = "") {
@@ -455,7 +456,13 @@ void haParse() {
     if (r.tEnt.length() || r.hEnt.length()) haN++;
   }
 }
-bool haOn() { return cfgHaUrl.length() && cfgHaToken.length() && haN > 0; }
+// Claude usage (5-hour session and weekly limits), from sensors a Claude usage integration adds to Home Assistant
+String cfgClSess, cfgClWeek, cfgClSessR, cfgClWeekR;   // entity ids: session %, weekly %, and when each resets
+bool   cfgClClock = true, cfgClAlert = true;
+float  clSess = NAN, clWeek = NAN; time_t clSessR = 0, clWeekR = 0; unsigned long clAt = 0;
+bool haConn() { return cfgHaUrl.length() && cfgHaToken.length(); }
+bool clOn() { return haConn() && (cfgClSess.length() || cfgClWeek.length()); }
+bool haOn() { return haConn() && (haN > 0 || clOn()); }
 
 #define VT_MAX 110
 struct VideoTrack {
@@ -472,6 +479,11 @@ unsigned long lastVtFetch = 0, lastTypicalFetch = 0, lastCommentFetch = 0, lastR
 void drawMode();
 bool sendOrGiveUp(const String &chunk);
 void drawHome();
+void drawClaude();
+void drawClaudeIcon(int cx, int cy);
+String clClockLine();
+String clResetText(time_t r);
+void showClaudeAlert(int which, int level, int pct);
 void drawHaIcon(int cx, int cy);
 String haClockLine();
 int haClockGroups(String *out, int maxOut, int width);

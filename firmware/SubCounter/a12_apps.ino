@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  Apps: home menu, Weather, Spotify
 // ════════════════════════════════════════════════════════════════════════════
-enum AppId { APP_YT = 0, APP_WX = 1, APP_SP = 2, APP_HA = 3, NUM_APPS = 4 };
+enum AppId { APP_YT = 0, APP_WX = 1, APP_SP = 2, APP_HA = 3, APP_CL = 4, NUM_APPS = 5 };
 int app = APP_YT;
 bool menuOpen = false;
 int wxCard = 0;              // 0 now, 1 next hours, 2 tomorrow
@@ -500,7 +500,9 @@ void drawClock() {
 // every 4 s (with a rain warning as one of the turns when rain is on the way)
 int clockTurn = 0, clockTurns = 1;
 void drawClockBottom() {
-  String g[HA_MAX]; int n = haClockGroups(g, HA_MAX, gfx->width() - 16);
+  String g[HA_MAX + 1]; int n = haClockGroups(g, HA_MAX, gfx->width() - 16);
+  String cl = clClockLine(); int clK = -1;
+  if (cl.length()) { clK = n; g[n++] = cl; }
   bool rain = wx.ok && wx.rainHour >= 0;
   clockTurns = max(1, n + (rain ? 1 : 0));
   int k = clockTurn % clockTurns;
@@ -508,7 +510,7 @@ void drawClockBottom() {
   if (rain && k == n) {
     char b[40]; snprintf(b, sizeof(b), "Rain around %02d:00", wx.rainHour);
     ftC(168, b, F_S, C_BLUE, gfx->width());
-  } else if (k < n) ftC(168, fit(g[k], F_S, gfx->width() - 16), F_S, C_HA, gfx->width());
+  } else if (k < n) ftC(168, fit(g[k], F_S, gfx->width() - 16), F_S, k == clK ? C_CLAUDE : C_HA, gfx->width());
 }
 
 // ── Home menu ───────────────────────────────────────────────────────────────
@@ -522,13 +524,14 @@ void drawAppIcon(int a, int cx, int cy) {
   }
   if (a == APP_WX) { drawWxIcon(2, cx, cy, 30, true); }
   if (a == APP_HA) drawHaIcon(cx, cy);
+  if (a == APP_CL) drawClaudeIcon(cx, cy);
   if (a == APP_SP) {
     gfx->fillCircle(cx, cy, 26, 0x1EE9);
     for (int k = 0; k < 3; k++) { gfx->drawFastHLine(cx - 13 + k * 2, cy - 8 + k * 8, 26 - k * 4, C_BG); gfx->drawFastHLine(cx - 13 + k * 2, cy - 7 + k * 8, 26 - k * 4, C_BG); }
   }
 }
 
-#define MENU_TILES 6            // the four apps + Device + Summary
+#define MENU_TILES 7            // the five apps + Device + Summary
 #define MENU_DEVICE NUM_APPS
 #define MENU_SUMMARY (NUM_APPS + 1)
 #define MENU_PER_PAGE 3         // three big tiles per page; swipe left/right for the next page
@@ -559,7 +562,7 @@ void drawMenu() {
   gfx->fillScreen(C_BG);
   ftR(gfx->width() - 6, 14, "v" FW_VERSION, F_XS, C_DKGREY);
   if (updAvail) ft(6, 14, "v" + updVer + " available - swipe to Device", F_XS, C_GOLD);
-  const char *names[MENU_TILES] = { "Creators", "Weather", "Spotify", "Home", "Device", "Summary" };
+  const char *names[MENU_TILES] = { "Creators", "Weather", "Spotify", "Home", "Claude", "Device", "Summary" };
   menuPage = constrain(menuPage, 0, menuPages() - 1);
   int w = gfx->width() / MENU_PER_PAGE;
   for (int s = 0; s < MENU_PER_PAGE; s++) {
@@ -634,6 +637,7 @@ void drawApp() {
   if (app == APP_WX) drawWeather();
   else if (app == APP_SP) drawSpotify();
   else if (app == APP_HA) drawHome();
+  else if (app == APP_CL) drawClaude();
   else drawView();
 }
 
@@ -643,6 +647,7 @@ void openApp(int a) {
   if (app == APP_SP) { lastSpPoll = 0; spFails = 0; spWait = 3000; }
   if (app == APP_WX && !wx.ok) lastWxFetch = 0;
   if (app == APP_HA) { homeCard = 0; if (!haOkAt) lastHaFetch = 0; }
+  if (app == APP_CL && !clAt) lastHaFetch = 0;
   gfx->fillScreen(C_BG);
   drawApp();
 }

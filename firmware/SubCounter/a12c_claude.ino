@@ -1,0 +1,154 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  Claude usage: how much of the 5-hour session and weekly limits are used
+// ════════════════════════════════════════════════════════════════════════════
+// The numbers come from Home Assistant, which gets them from a Claude usage integration
+// (for example "Claude Usage" from HACS). The board never sees your Claude sign-in: it only
+// reads the sensors, with the same Home Assistant token as the room readings.
+
+// "2026-12-10T15:00:00.123+00:00" / "...Z" -> seconds since 1970 (UTC)
+static long clDaysFromCivil(int y, int m, int d) {
+  y -= m <= 2;
+  long era = (y >= 0 ? y : y - 399) / 400;
+  unsigned yoe = (unsigned)(y - era * 400);
+  unsigned doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return era * 146097 + (long)doe - 719468;
+}
+time_t clParseTime(const String &s, const String &unit) {
+  if (!s.length() || s == "unknown" || s == "unavailable") return 0;
+  int Y, Mo, D, h, mi, se = 0;
+  if (s.length() >= 16 && s[4] == '-' && sscanf(s.c_str(), "%d-%d-%d%*c%d:%d:%d", &Y, &Mo, &D, &h, &mi, &se) >= 5) {
+    long t = clDaysFromCivil(Y, Mo, D) * 86400L + h * 3600L + mi * 60L + se;
+    int k = 16; while (k < (int)s.length() && s[k] != '+' && s[k] != '-' && s[k] != 'Z') k++;   // time zone
+    if (k < (int)s.length() && s[k] != 'Z') {
+      int oh = 0, om = 0; sscanf(s.c_str() + k + 1, "%d:%d", &oh, &om);
+      long off = oh * 3600L + om * 60L; t -= s[k] == '-' ? -off : off;
+    }
+    return (time_t)t;
+  }
+  float v = haNum(s.c_str()); if (isnan(v)) return 0;    // some integrations give "minutes until reset" instead
+  String u = unit; u.toLowerCase();
+  if (u.startsWith("min")) return nowT() + (time_t)(v * 60);
+  if (u == "h" || u.startsWith("hour")) return nowT() + (time_t)(v * 3600);
+  if (u == "d" || u.startsWith("day")) return nowT() + (time_t)(v * 86400);
+  if (u == "s" || u.startsWith("sec")) return nowT() + (time_t)v;
+  if (v > 1e9) return (time_t)v;
+  return 0;
+}
+
+// Called by the network task (holding the data lock) with the four sensors' states
+void clStore(const String *st, const String *unit, const int *code, const String *ent) {
+  bool got = false;
+  if (ent[0].length() && code[0] == 200) { clSess = haNum(st[0].c_str()); got = true; }
+  if (ent[1].length() && code[1] == 200) { clWeek = haNum(st[1].c_str()); got = true; }
+  if (ent[2].length() && code[2] == 200) clSessR = clParseTime(st[2], unit[2]);
+  if (ent[3].length() && code[3] == 200) clWeekR = clParseTime(st[3], unit[3]);
+  if (!got) return;
+  clAt = millis();
+  // a pop-up (and phone notification) when a limit passes 80% and again at 95%
+  static int level[2] = { -1, -1 };              // -1: first reading since start-up, so no pop-up for it
+  float v[2] = { clSess, clWeek };
+  for (int w = 0; w < 2; w++) {
+    if (isnan(v[w])) continue;
+    int lv = v[w] >= 95 ? 2 : (v[w] >= 80 ? 1 : 0);
+    if (level[w] >= 0 && lv > level[w] && (cfgClAlert || (cfgNtfy.length() && (cfgNtfyMask & 64))))
+      addAlert(Alert{ A_CLAUDE, w, -1, (long)lroundf(v[w]), lv == 2 ? 95L : 80L });
+    level[w] = lv;
+  }
+}
+
+bool clFresh() { return clAt && millis() - clAt < 15UL * 60000UL; }
+uint16_t clColour(float pct) { return pct >= 95 ? C_RED : (pct >= 80 ? C_GOLD : C_GREEN); }
+
+// "resets in 2 h 14 m", "resets in 45 m", "resets Mon 09:00"
+String clResetText(time_t r) {
+  if (!r || !timeValid()) return "";
+  long left = (long)(r - nowT());
+  if (left <= 0) return "resetting now";
+  if (left < 3600) return "resets in " + String((left + 59) / 60) + " m";
+  if (left < 24 * 3600L) return "resets in " + String(left / 3600) + " h " + String((left % 3600) / 60) + " m";
+  struct tm lt; localtime_r(&r, &lt);
+  const char *dn[] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+  char b[24]; snprintf(b, sizeof(b), "resets %s %02d:%02d", dn[lt.tm_wday], lt.tm_hour, lt.tm_min);
+  return b;
+}
+static void ftAt(int cx, int y, const String &t, const uint8_t *f, uint16_t c) { ft(cx - tw(t, f) / 2, y, t, f, c); }
+
+// a 270-degree arc, open at the bottom (Arduino_GFX counts degrees clockwise from 3 o'clock)
+static void clArc(int cx, int cy, int r1, int r2, float a0, float a1, uint16_t col) {
+  if (a1 <= a0) return;
+  if (a1 <= 360) { gfx->fillArc(cx, cy, r1, r2, a0, a1, col); return; }
+  if (a0 < 360) gfx->fillArc(cx, cy, r1, r2, a0, 359.99f, col);
+  gfx->fillArc(cx, cy, r1, r2, max(a0, 360.0f) - 360, a1 - 360, col);
+}
+void clGauge(int cx, int cy, int r, float pct, const char *label, time_t reset, bool fresh) {
+  const float A0 = 135, SW = 270;
+  clArc(cx, cy, r, r - 11, A0, A0 + SW, 0x2104);
+  uint16_t col = fresh && !isnan(pct) ? clColour(pct) : C_DKGREY;
+  if (!isnan(pct)) clArc(cx, cy, r, r - 11, A0, A0 + SW * constrain(pct, 0.0f, 100.0f) / 100.0f, col);
+  String v = isnan(pct) ? String("--") : String(lroundf(pct));
+  int vw = tw(v, F_N24), pw = tw("%", F_S);
+  ft(cx - (vw + pw + 2) / 2, cy + 9, v, F_N24, fresh ? C_WHITE : C_GREY);
+  ft(cx - (vw + pw + 2) / 2 + vw + 2, cy + 9, "%", F_S, fresh ? C_WHITE : C_GREY);
+  ftAt(cx, cy + r - 4, label, F_S, C_GREY);
+  String rs = clResetText(reset);
+  if (rs.length()) ftAt(cx, cy + r + 16, rs, F_XS2, C_GREY);
+}
+
+void drawClaudeIcon(int cx, int cy) {            // a little gauge
+  clArc(cx, cy + 4, 28, 20, 135, 405, 0x3186);
+  clArc(cx, cy + 4, 28, 20, 135, 300, C_CLAUDE);
+  float a = 300 * DEG_TO_RAD;
+  gfx->drawLine(cx, cy + 4, cx + cosf(a) * 17, cy + 4 + sinf(a) * 17, C_WHITE);
+  gfx->drawLine(cx + 1, cy + 4, cx + 1 + cosf(a) * 17, cy + 4 + sinf(a) * 17, C_WHITE);
+  gfx->fillCircle(cx, cy + 4, 4, C_WHITE);
+}
+
+void drawClaude() {
+  gfx->fillScreen(C_BG);
+  if (!clOn()) {
+    drawClaudeIcon(160, 52);
+    ftC(108, "Claude usage", F_M, C_WHITE, gfx->width());
+    ftC(134, "Add the usage sensors on the settings", F_S, C_GREY, gfx->width());
+    ftC(154, "page, under Home Assistant", F_S, C_GREY, gfx->width());
+    return;
+  }
+  ft(8, 22, "Claude usage", F_M, C_CLAUDE);
+  bool fresh = clFresh();
+  if (!clAt) {
+    ftC(96, haErr.length() ? "Can't get the readings" : "Asking Home Assistant...", F_M, haErr.length() ? C_RED : C_GREY);
+    if (haErr.length()) ftC(124, fit(haErr, F_S, RIGHT_EDGE - 4), F_S, C_GREY);
+    return;
+  }
+  if (!fresh) ftR(RIGHT_EDGE, 22, "old reading", F_S, C_RED);
+  bool two = cfgClSess.length() && cfgClWeek.length();
+  if (two) {
+    clGauge(84, 88, 52, clSess, "5 hours", clSessR, fresh);
+    clGauge(236, 88, 52, clWeek, "this week", clWeekR, fresh);
+  } else if (cfgClSess.length()) clGauge(160, 88, 52, clSess, "5 hours", clSessR, fresh);
+  else clGauge(160, 88, 52, clWeek, "this week", clWeekR, fresh);
+}
+
+// For the idle clock: "Claude 42% - week 18%"
+String clClockLine() {
+  if (!cfgClClock || !clOn() || !clFresh()) return "";
+  String s = "Claude";
+  if (!isnan(clSess)) s += " " + String(lroundf(clSess)) + "%";
+  if (!isnan(clWeek)) s += String(isnan(clSess) ? " " : "  -  week ") + String(lroundf(clWeek)) + "%";
+  return s;
+}
+
+// The pop-up when a limit passes 80% / 95%
+void showClaudeAlert(int which, int level, int pct) {
+  if (!cfgClAlert) return;
+  uint16_t col = level >= 95 ? C_RED : C_GOLD;
+  for (int i = 0; i < 4; i++) { gfx->fillScreen(i % 2 ? C_BG : col); delay(110); }
+  gfx->fillScreen(C_BG);
+  ftC(30, "CLAUDE USAGE", F_M, C_CLAUDE, gfx->width());
+  String m = String(pct) + "%";
+  ftC(100, m, numFont(m, gfx->width() - 20), col, gfx->width());
+  ftC(130, which == 0 ? "of your 5-hour limit" : "of your weekly limit", F_M, C_WHITE, gfx->width());
+  String rs = clResetText(which == 0 ? clSessR : clWeekR);
+  if (rs.length()) ftC(160, rs, F_S, C_GREY, gfx->width());
+  waitShowing(ALERT_MS);
+}

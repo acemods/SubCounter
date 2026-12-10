@@ -433,6 +433,9 @@ void loopBody() {
       if (homeCard != old) { wipe(0, homeCard > old ? 1 : -1); drawHome(); }
       if (homeCard != 0 && millis() - lastInteract > IDLE_RETURN_MS) { homeCard = 0; drawHome(); }
     }
+    else if (app == APP_CL) {
+      if ((shake && cfgShake) || bootShort) lastHaFetch = 0;
+    }
     else if (app == APP_SP) {
       if (cfgSpRefresh.length() && (swipe == 'T' || swipe == 'L' || swipe == 'R' || swipe == 'U' || swipe == 'D')) spPendingCmd = swipe;
       if (bootShort && cfgSpRefresh.length()) spPendingCmd = 'T';
@@ -486,7 +489,7 @@ void loopBody() {
     }
   }
 
-  if (refreshed) {
+  if (refreshed || (netHaRefreshed && numAlerts)) {   // Claude usage pop-ups arrive with the Home Assistant readings
     // celebrate only when someone can see it (not face-down, side-on or at night)
     if (numAlerts && (mode == M_NORMAL || mode == M_SUMMARY || mode == M_CLOCK) && !(app == APP_SP && !menuOpen && sp.playing)) {
       setBacklight(BL_NORMAL);
@@ -507,6 +510,11 @@ void loopBody() {
   if (netHaRefreshed) {
     netHaRefreshed = false;
     if (mode == M_NORMAL && !menuOpen && !deviceOpen && app == APP_HA) drawHome();
+    if (mode == M_NORMAL && !menuOpen && !deviceOpen && app == APP_CL) drawClaude();
+  }
+  if (mode == M_NORMAL && !menuOpen && !deviceOpen && app == APP_CL && timeValid()) {   // keep the reset countdowns current
+    static int clMin = -1; time_t n = nowT(); struct tm lt; localtime_r(&n, &lt);
+    if (lt.tm_min != clMin) { if (clMin >= 0) drawClaude(); clMin = lt.tm_min; }
   }
 
   // ── animation / periodic redraws ──────────────────────────────────────────

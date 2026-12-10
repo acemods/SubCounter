@@ -40,6 +40,10 @@ The board saves a reading from each room every 10 minutes and keeps 31 days. The
 
 Readings older than 15 minutes (a sensor offline or out of battery) are shown greyed out.
 
+## Claude usage
+
+The same connection can show your Claude 5-hour and weekly usage limits. See [Claude usage](CLAUDE-USAGE.md).
+
 ## If it doesn't work
 
 | Message | What to do |

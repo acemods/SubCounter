@@ -157,6 +157,12 @@ void loadSettings() {
   cfgHaToken  = prefs.getString("hatok", "");
   cfgHaRooms  = prefs.getString("harooms", "");
   cfgHaClock  = prefs.getBool("haclk", true);
+  cfgClSess   = prefs.getString("cls", "");
+  cfgClWeek   = prefs.getString("clw", "");
+  cfgClSessR  = prefs.getString("clsr", "");
+  cfgClWeekR  = prefs.getString("clwr", "");
+  cfgClClock  = prefs.getBool("clclk", true);
+  cfgClAlert  = prefs.getBool("clalert", true);
   g0Saved     = prefs.isKey("g0z");
   prefs.end();
   parseChannels();
@@ -223,5 +229,11 @@ void saveSettings() {
   prefs.putString("hatok", cfgHaToken);
   prefs.putString("harooms", cfgHaRooms);
   prefs.putBool("haclk", cfgHaClock);
+  prefs.putString("cls", cfgClSess);
+  prefs.putString("clw", cfgClWeek);
+  prefs.putString("clsr", cfgClSessR);
+  prefs.putString("clwr", cfgClWeekR);
+  prefs.putBool("clclk", cfgClClock);
+  prefs.putBool("clalert", cfgClAlert);
   prefs.end();
 }

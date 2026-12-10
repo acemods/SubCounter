@@ -56,6 +56,7 @@ void waitShowing(unsigned long ms) {
 
 
 void showAlert(const Alert &a) {
+  if (a.type == A_CLAUDE) { showClaudeAlert(a.idx, (int)a.total, (int)a.delta); return; }
   if (a.type == A_MILESTONE) {
     int tier = tierFor(a.total);
     if (cfgCelebrate) confetti(tier);
@@ -131,6 +132,11 @@ String chLink(int i) {
   return c.id.length() ? "https://www.youtube.com/channel/" + c.id : String("");
 }
 void notifyAlert(const Alert &a) {
+  if (a.type == A_CLAUDE) {
+    if (cfgNtfyMask & 64) queueNote("Claude usage " + String(a.delta) + "%", String(a.idx == 0 ? "Of your 5-hour limit." : "Of your weekly limit.") +
+                                    (clResetText(a.idx == 0 ? clSessR : clWeekR).length() ? " " + clResetText(a.idx == 0 ? clSessR : clWeekR) + "." : String("")), "warning", "");
+    return;
+  }
   String nm = ch[a.idx].title.length() ? ch[a.idx].title : ch[a.idx].handle;
   switch (a.type) {
     case A_MILESTONE:

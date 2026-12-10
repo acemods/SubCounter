@@ -363,7 +363,7 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
 @container (max-width:540px){.rvt td.nm2 img{width:48px;height:27px}.rvt td.nm2 a{gap:6px}.rvt td,.rvt th{padding:6px 3px}.rvt td.er{font-size:12px}}
 @container (max-width:440px){.rvt td.nm2 img{display:none}}
 @media(max-width:520px){.rvt .lkc{display:none}.rvt td.nm2 img{width:48px;height:27px}.rvt td.nm2 a{gap:6px}.rvt td,.rvt th{padding:6px 3px}.rvt td.er{font-size:12px}}details.earn>.sub{margin-top:2px;font-size:12px}.vchips>.sub{margin-right:2px}.vb{color:var(--blue)}.tsep{width:1px;height:20px;background:var(--line);margin:0 4px}.lvbox{margin-top:14px;padding:12px;border-radius:12px;background:#17202b}
-.home .hum{color:var(--blue);font-weight:600;margin-left:6px}.home .hd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}.hg{position:relative}.hsvg{width:100%;height:170px;display:block;touch-action:pan-y}.hleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}.home .old{opacity:.5}.side{min-width:0}.morning{min-width:0;overflow:hidden}.morning .me span{color:var(--gold)}.morning .mv{display:flex;gap:10px;align-items:flex-start;margin-top:8px;color:var(--text);text-decoration:none}.morning .mv img{width:96px;height:54px;border-radius:6px;object-fit:cover;flex:none;background:var(--line)}.morning .mv>div{min-width:0}.morning .mv .t{font-weight:600;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.morning .mv .sub{margin-top:2px}.morning .list .pi{margin-right:5px}
+.home .hum{color:var(--blue);font-weight:600;margin-left:6px}.home .hd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}.hg{position:relative}.clrow{margin:10px 0 4px}.clrow.old{opacity:.5}.clh{display:flex;justify-content:space-between;align-items:baseline}.clh b{font-size:22px}.clbar{height:10px;border-radius:5px;background:#2a2a2e;overflow:hidden;margin:6px 0 4px}.clbar i{display:block;height:100%;border-radius:5px}.hsvg{width:100%;height:170px;display:block;touch-action:pan-y}.hleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}.home .old{opacity:.5}.side{min-width:0}.morning{min-width:0;overflow:hidden}.morning .me span{color:var(--gold)}.morning .mv{display:flex;gap:10px;align-items:flex-start;margin-top:8px;color:var(--text);text-decoration:none}.morning .mv img{width:96px;height:54px;border-radius:6px;object-fit:cover;flex:none;background:var(--line)}.morning .mv>div{min-width:0}.morning .mv .t{font-weight:600;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.morning .mv .sub{margin-top:2px}.morning .list .pi{margin-right:5px}
 header h1{font-size:18px;margin:0;flex:1}header .meta{color:var(--muted);font-size:13px}
 .btn{border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:13px;color:var(--text);background:var(--card);cursor:pointer}
 main{max-width:1500px;margin:0 auto;padding:20px}
@@ -543,10 +543,13 @@ const HHC={};function hh(r,days){const k=r+':'+days;if(HHC[k]&&Date.now()-HHC[k]
 async function homePlot(box,rs){const k=HG.k,days=HG.days,gap=(days<=1?600:days<=7?1800:7200)*3+60,ser=[];
 try{for(let r=0;r<rs.length;r++){const p=(await hh(r,days)).filter(q=>q[k=='t'?1:2]!=null).map(q=>[q[0],q[k=='t'?1:2]/10]);if(p.length>1)ser.push({r,n:rs[r].n,c:HCOL[r%HCOL.length],p})}}catch(e){box.textContent='';box.append(h('div',{class:'sub',text:'Graph not available right now'}));return}
 box.textContent='';if(!ser.length){box.append(h('div',{class:'sub',style:'padding:14px 0',text:'Collecting data – a reading is saved every 10 minutes, so the graph fills in over the next hour or so'}));return}
+plotLines(box,ser,days,k=='t'?'°':'%',k=='t'?1:0,null,gap)}
+// draw line series [{n,c,p:[[time,value]]}] with hover read-out; fix=[min,max] for a fixed scale
+function plotLines(box,ser,days,u,dec,fix,gap){
 const W=Math.max(240,box.clientWidth||300),H=170,L=36,R=8,T=8,B=22,ns='http://www.w3.org/2000/svg',mk=(t,a)=>{const e=document.createElementNS(ns,t);for(const x in a)e.setAttribute(x,a[x]);return e};
-const now=Date.now()/1000,t0=now-days*86400;let mn=1e9,mx=-1e9;ser.forEach(s=>s.p.forEach(([,v])=>{mn=Math.min(mn,v);mx=Math.max(mx,v)}));if(mx-mn<1){mn-=.5;mx+=.5}
+const now=Date.now()/1000,t0=now-days*86400;let mn=1e9,mx=-1e9;ser.forEach(s=>s.p.forEach(([,v])=>{mn=Math.min(mn,v);mx=Math.max(mx,v)}));if(mx-mn<1){mn-=.5;mx+=.5}if(fix){mn=fix[0];mx=Math.max(fix[1],mx)}
 const st=(()=>{const r=(mx-mn)/4,m=Math.pow(10,Math.floor(Math.log10(r))),f=r/m;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*m})();mn=Math.floor(mn/st)*st;mx=Math.ceil(mx/st)*st;const nT=Math.round((mx-mn)/st);
-const X=t=>L+(Math.max(t,t0)-t0)/(now-t0)*(W-L-R),Y=v=>T+(mx-v)/(mx-mn)*(H-T-B),u=k=='t'?'°':'%',fv=v=>(st<1?v.toFixed(1):Math.round(v))+u,lv=v=>(k=='t'?v.toFixed(1):Math.round(v))+u;
+const X=t=>L+(Math.max(t,t0)-t0)/(now-t0)*(W-L-R),Y=v=>T+(mx-v)/(mx-mn)*(H-T-B),fv=v=>(st<1?v.toFixed(1):Math.round(v))+u,lv=v=>v.toFixed(dec)+u;
 const svg=mk('svg',{viewBox:`0 0 ${W} ${H}`,class:'hsvg'});
 for(let q=0;q<=nT;q++){const v=mn+st*q,y=Y(v);svg.append(mk('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'#2a2a2e','stroke-width':1}));const tx=mk('text',{x:L-6,y:y+4,'text-anchor':'end','font-size':11,fill:'#8d8d95'});tx.textContent=fv(v);svg.append(tx)}
 const tl=t=>days<=1?new Date(t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):new Date(t*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
@@ -557,7 +560,7 @@ box.append(svg,tip,h('div',{class:'sub hleg'},ser.map(s=>{const vs=s.p.map(q=>q[
 const hide=()=>{cross.setAttribute('visibility','hidden');tip.style.display='none'};
 svg.onpointermove=ev=>{const r=svg.getBoundingClientRect(),sx=(ev.clientX-r.left)/r.width*W;if(sx<L||sx>W-R){hide();return}const t=t0+(sx-L)/(W-L-R)*(now-t0);
 cross.setAttribute('x1',sx);cross.setAttribute('x2',sx);cross.setAttribute('visibility','visible');tip.textContent='';tip.append(h('div',{class:'sub',text:new Date(t*1000).toLocaleString('en-GB',{weekday:days>1?'short':undefined,day:days>1?'numeric':undefined,month:days>1?'short':undefined,hour:'2-digit',minute:'2-digit'})}));
-ser.forEach(s=>{let b=null;for(const q of s.p){if(Math.abs(q[0]-t)<=gap&&(!b||Math.abs(q[0]-t)<Math.abs(b[0]-t)))b=q}if(b)tip.append(h('div',{},h('i',{style:'background:'+s.c}),s.n+' ',h('b',{text:(k=='t'?b[1].toFixed(1):Math.round(b[1]))+u})))});
+ser.forEach(s=>{let b=null;for(const q of s.p){if(Math.abs(q[0]-t)<=gap&&(!b||Math.abs(q[0]-t)<Math.abs(b[0]-t)))b=q}if(b)tip.append(h('div',{},h('i',{style:'background:'+s.c}),s.n+' ',h('b',{text:b[1].toFixed(dec)+u})))});
 tip.style.display='block';const px=ev.clientX-r.left;tip.style.left=Math.max(0,Math.min(px+12,r.width-tip.offsetWidth-4))+'px';tip.style.top='4px'};svg.onpointerleave=hide}
 const GK={};let PF='all';try{PF=localStorage.getItem('pf')||'all'}catch(e){}
 const PIC={yt:'<svg width="18" height="13" viewBox="0 0 20 14"><rect width="20" height="14" rx="4" fill="#ff0033"/><path d="M8 4v6l5-3z" fill="#fff"/></svg>',tw:'<svg width="15" height="15" viewBox="0 0 16 16"><path d="M2 1h13v9l-4 4H8l-2 2H4v-2H1V4z" fill="#9146ff"/><path d="M7 4h1.5v4H7zM10.5 4H12v4h-1.5z" fill="#fff"/></svg>'};
@@ -613,6 +616,20 @@ row.append(h('div',{class:'card'},h('h2',{text:'Last 24 hours'}),h('div',{class:
 {const mv=C.filter(c=>c.vw&&!c.tw).sort((a,b)=>b.vw.d1-a.vw.d1);if(mv.length>1)row.append(h('div',{class:'card'},h('h2',{text:'Most viewed · 24 h'}),h('div',{class:'sub',style:'margin:-8px 0 8px',text:'Channel views gained (YouTube updates these every few hours)'}),h('div',{class:'list'},mv.slice(0,5).map(c=>h('div',{},h('span',{text:name(c)}),h('b',{class:'vb',text:'+'+cmp(Math.max(0,c.vw.d1))}))))))}
 // weather
 if(D.wx){const w=D.wx;row.append(h('div',{class:'card'},h('h2',{text:'Weather · '+w.place}),h('div',{class:'big',text:w.temp+'°'}),h('div',{text:w.text+' · feels '+w.feels+'°'}),h('div',{class:'sub',text:`High ${w.hi}° · Low ${w.lo}° · Wind ${w.wind} mph`}),w.rainHour>=0?h('div',{style:'margin-top:8px;color:var(--blue)',text:`Rain likely around ${String(w.rainHour).padStart(2,'0')}:00 (${w.rainPct}%)`}):null))}
+// Claude usage: the 5-hour and weekly limits, with a graph
+if(D.claude){const C=D.claude,box=h('div',{class:'hg'}),ctl=h('div',{class:'ctl',style:'margin:14px 0 4px'}),old=C.ago<0||C.ago>900;
+const rt=t=>{if(!t)return'';const l=t-Date.now()/1000;if(l<=0)return'resetting now';if(l<3600)return'resets in '+Math.ceil(l/60)+' m';if(l<86400)return'resets in '+Math.floor(l/3600)+' h '+Math.floor(l%3600/60)+' m';
+ return'resets '+new Date(t*1000).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})};
+const col=v=>v>=95?'var(--red)':v>=80?'#ffb300':'#30d158';
+const bar=(name,v,t)=>h('div',{class:'clrow'+(old?' old':'')},h('div',{class:'clh'},h('span',{text:name}),h('b',{text:v!=null?Math.round(v)+'%':'–'})),
+ h('div',{class:'clbar'},h('i',{style:`width:${Math.min(100,Math.max(0,v||0))}%;background:${col(v||0)}`})),h('div',{class:'sub',text:rt(t)}));
+row.append(h('div',{class:'card claude'},h('h2',{text:'Claude usage'}),C.hasS?bar('5-hour session',C.s,C.sr):null,C.hasW?bar('This week',C.w,C.wr):null,
+ C.ago<0?h('div',{class:'sub',text:C.err||'Waiting for the first reading from Home Assistant'}):old?h('div',{class:'sub',style:'color:var(--red)',text:'Old reading'+(C.err?' – '+C.err:'')}):null,ctl,box));
+const draw=()=>{ctl.textContent='';ctl.append(h('div',{class:'seg'},[[1,'24 h'],[7,'7 days'],[30,'30 days']].map(([v,t])=>h('button',{class:HG.cd==v?'on':'',text:t,onclick:()=>{HG.cd=v;try{localStorage.setItem('hg',JSON.stringify(HG))}catch(e){}draw()}}))));
+ const days=HG.cd||1,gap=(days<=1?600:days<=7?1800:7200)*3+60;hh(-1,days).then(d=>{const ser=[];if(C.hasS)ser.push({n:'5-hour',c:'#d97757',p:d.filter(q=>q[1]!=null).map(q=>[q[0],q[1]/10])});
+  if(C.hasW)ser.push({n:'Week',c:'#4da3ff',p:d.filter(q=>q[2]!=null).map(q=>[q[0],q[2]/10])});const ok=ser.filter(x=>x.p.length>1);box.textContent='';
+  if(!ok.length){box.append(h('div',{class:'sub',style:'padding:14px 0',text:'Collecting data – a reading is saved every 10 minutes, so the graph fills in over the next hour or so'}));return}
+  plotLines(box,ok,days,'%',0,[0,100],gap)}).catch(()=>{box.textContent='';box.append(h('div',{class:'sub',text:'Graph not available right now'}))})};draw()}
 // Home Assistant rooms, with a graph of the saved readings
 if(D.home){const H=D.home,rs=H.rooms||[],ctl=h('div',{class:'ctl',style:'margin:12px 0 4px'}),box=h('div',{class:'hg'});
 row.append(h('div',{class:'card home'},h('h2',{text:'Home'}),h('div',{class:'list'},rs.map((r,k)=>h('div',{class:r.ago<0||r.ago>900?'old':''},h('span',{},h('i',{class:'hd',style:'background:'+HCOL[k%HCOL.length]}),r.n),h('b',{},r.t!=null?r.t.toFixed(1)+(r.u||'°C'):'',r.h!=null?h('span',{class:'hum',text:' 💧'+r.h+'%'}):null)))),H.err?h('div',{class:'sub',style:'margin-top:8px;color:var(--red)',text:H.err}):null,ctl,box));
@@ -675,7 +692,18 @@ void handleApiData() {
     w["place"] = cfgWxName; w["temp"] = lroundf(wx.temp); w["feels"] = lroundf(wx.feels); w["text"] = wxText(wx.code);
     w["hi"] = wx.hi; w["lo"] = wx.lo; w["rainHour"] = wx.rainHour; w["rainPct"] = wx.rainPct; w["wind"] = lroundf(wx.wind);
   }
-  if (haOn()) {
+  if (clOn()) {
+    JsonObject co = doc["claude"].to<JsonObject>();
+    if (cfgClSess.length() && !isnan(clSess)) co["s"] = roundf(clSess * 10) / 10;
+    if (cfgClWeek.length() && !isnan(clWeek)) co["w"] = roundf(clWeek * 10) / 10;
+    if (cfgClSess.length()) co["hasS"] = true;
+    if (cfgClWeek.length()) co["hasW"] = true;
+    if (clSessR) co["sr"] = (long)clSessR;
+    if (clWeekR) co["wr"] = (long)clWeekR;
+    co["ago"] = clAt ? (long)((millis() - clAt) / 1000) : -1;
+    if (haErr.length()) co["err"] = haErr;
+  }
+  if (haConn() && haN > 0) {
     JsonObject ho = doc["home"].to<JsonObject>();
     if (haErr.length()) ho["err"] = haErr;
     JsonArray rs = ho["rooms"].to<JsonArray>();
@@ -1129,8 +1157,8 @@ void handleSettings() {
     h += "<label>ntfy topic (blank = off)</label><input name='ntfy' autocapitalize='off' autocomplete='off' spellcheck='false' value='" +
          htmlEscape(cfgNtfy) + "' placeholder='e.g. " + sug + "'>";
     h += "<small>Anyone who knows the topic name can read it, so make it hard to guess.</small>"; }
-  const char *nk[] = { "Milestones", "Channel goes live", "New records (your channel)", "Overtakes in the race", "Your new video's view milestones", "Every new subscriber (your channel)" };
-  for (int k = 0; k < 6; k++) {
+  const char *nk[] = { "Milestones", "Channel goes live", "New records (your channel)", "Overtakes in the race", "Your new video's view milestones", "Every new subscriber (your channel)", "Claude usage passes 80% / 95%" };
+  for (int k = 0; k < 7; k++) {
     String nmk = "nt" + String(k);
     h += "<label><input type='checkbox' name='" + nmk + "' value='1' style='width:auto'" + String((cfgNtfyMask >> k) & 1 ? " checked" : "") + "> " + nk[k] + "</label>";
   }
@@ -1172,6 +1200,18 @@ void handleSettings() {
   h += "<button type='button' class='b2' onclick='haMore()'>+ Add a room</button>";
   h += "<small>Up to " + String(HA_MAX) + " rooms. Press <b>Find sensors</b> to tick the ones you want from a list; &times; removes a room. Long-press the board's screen and pick <b>Home</b>.</small>";
   h += checkbox("haclk", cfgHaClock, "Show the rooms on the idle clock too");
+  h += "<label style='margin-top:22px;font-size:15px;color:#eee'>Claude usage</label>"
+       "<small>Your Claude 5-hour and weekly usage limits, from a Claude usage integration in Home Assistant (for example <b>Claude Usage</b> in HACS). "
+       "Install it, then press <b>Find sensors</b> above and the board picks the sensors. Shown in the <b>Claude</b> app on the board and on the dashboard. "
+       "<a href='https://github.com/acemods/SubCounter/blob/main/docs/CLAUDE-USAGE.md' target='_blank'>Help</a></small>";
+  h += "<div class='hac' id='clbox'>";
+  { const char *nm[] = { "cls", "clw", "clsr", "clwr" }, *lb[] = { "5-hour session usage (%)", "Weekly usage (%)", "Session reset time (optional)", "Weekly reset time (optional)" }, *ce[] = { "u", "u", "r", "r" };
+    const String *v[] = { &cfgClSess, &cfgClWeek, &cfgClSessR, &cfgClWeekR };
+    for (int k = 0; k < 4; k++)
+      h += "<label>" + String(lb[k]) + "</label><input name='" + nm[k] + "' data-e='" + ce[k] + "' autocapitalize='off' spellcheck='false' placeholder='sensor.claude_usage_...' value='" + htmlEscape(*v[k]) + "'>"; }
+  h += "</div>";
+  h += checkbox("clclk", cfgClClock, "Show Claude usage on the idle clock too");
+  h += checkbox("clalert", cfgClAlert, "Pop up on the board when a limit passes 80% and 95%");
   h += FPSTR(HA_JS);
 
   // ── Spotify ──
@@ -1397,7 +1437,7 @@ void handleSave() {
   { String t = server.arg("ntfy"); t.trim(); t.replace(" ", "-"); cfgNtfy = t;
     String sv = server.arg("ntfysrv"); sv.trim(); if (sv.endsWith("/")) sv.remove(sv.length() - 1);
     if (sv.startsWith("http")) cfgNtfyServer = sv;
-    cfgNtfyMask = 0; for (int k = 0; k < 6; k++) if (server.arg("nt" + String(k)) == "1") cfgNtfyMask |= 1 << k; }
+    cfgNtfyMask = 0; for (int k = 0; k < 7; k++) if (server.arg("nt" + String(k)) == "1") cfgNtfyMask |= 1 << k; }
   if (server.hasArg("theme")) cfgTheme = server.arg("theme").toInt();
   if (server.hasArg("bright")) cfgBright = server.arg("bright").toInt();
   if (server.hasArg("nbright")) cfgNightBright = server.arg("nbright").toInt();
@@ -1435,6 +1475,10 @@ void handleSave() {
       rooms += n + "|" + t + "|" + hu + "\n";
     }
     cfgHaRooms = rooms;
+    String *cv[] = { &cfgClSess, &cfgClWeek, &cfgClSessR, &cfgClWeekR }; const char *cn[] = { "cls", "clw", "clsr", "clwr" };
+    for (int k = 0; k < 4; k++) { String x = server.arg(cn[k]); x.trim(); *cv[k] = x; }
+    cfgClClock = server.arg("clclk") == "1";
+    cfgClAlert = server.arg("clalert") == "1";
   }
   String spid = server.arg("spid"); spid.trim();
   String spsec = server.arg("spsecret"); spsec.trim();
@@ -1528,6 +1572,7 @@ void handleDebug() {
   o += "\nOpen connections: YouTube " + String(connYT.cli ? "yes" : "no") + ", Twitch " + String(connTW.cli ? "yes" : "no") +
        ", Spotify " + String(connSP.cli ? "yes" : "no") + "\nBiggest free block now " + String(ESP.getMaxAllocHeap()) + "\n";
   if (fsOk) o += "Storage used " + String(LittleFS.usedBytes() / 1024) + " of " + String(LittleFS.totalBytes() / 1024) + " KB\n";
+  if (clOn()) o += "Claude usage: " + (clAt ? "session " + (isnan(clSess) ? String("-") : String(clSess, 0)) + "%, week " + (isnan(clWeek) ? String("-") : String(clWeek, 0)) + "%, read " + String((millis() - clAt) / 1000) + " s ago" : String("no reading yet")) + "\n";
   if (haOn()) o += "Home Assistant: " + String(haN) + " room(s), " + (haOkAt ? "last answer " + String((millis() - haOkAt) / 1000) + " s ago" : String("no answer yet")) +
                    (haErr.length() ? ", " + haErr : String("")) + "\n";
   server.send(200, "text/plain; charset=utf-8", o);

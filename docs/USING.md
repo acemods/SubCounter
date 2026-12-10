@@ -127,6 +127,10 @@ After **3 minutes** with no touch, button press or movement (change it, or turn 
 
 Room temperature and humidity from Home Assistant. Long-press → swipe left → **Home**. One or two rooms get big numbers; with more, there are three to a page (swipe up/down or press BOOT). Shake to refresh. Readings over 15 minutes old are greyed out. The rooms also appear on the idle clock and in a **Home** card on the dashboard, with a temperature and humidity graph for the last 24 hours, 7 days or 30 days. Setup: [Home Assistant](HOME-ASSISTANT.md).
 
+## Claude app
+
+Your Claude plan's 5-hour session and weekly usage as two gauges, with when each resets. Green below 80%, amber from 80%, red from 95%. Long-press → swipe to page 2 → **Claude**. Shake or press BOOT to refresh. It also pops up when a limit passes 80% and 95%, takes a turn on the idle clock, and has a card with a graph on the dashboard. Setup: [Claude usage](CLAUDE-USAGE.md).
+
 ## Web dashboard
 
 ![Dashboard](images/dashboard.png)

@@ -1,0 +1,76 @@
+# Claude usage on SubCounter
+
+SubCounter can show how much of your Claude plan's **5-hour session** and **weekly** limits you've used, with when each one resets. The numbers come from your Claude account, so they're the same whichever computer you use Claude on.
+
+<img src="images/claude-card.png" width="420" alt="Claude usage card on the dashboard">
+
+You need v14.8 or later, and the board already connected to Home Assistant (see [Home Assistant](HOME-ASSISTANT.md)).
+
+## How it works
+
+```
+Claude account  ──>  Home Assistant (Claude Usage integration, every 5 min)  ──>  SubCounter (reads the sensors every minute)
+```
+
+Home Assistant asks Anthropic for your usage. The board only reads the resulting sensors from Home Assistant with its existing Home Assistant token. **Your Claude sign-in is never stored on the board.**
+
+The integration is a community project, not an Anthropic product. It reads the same usage figures Claude's own usage page shows. If Anthropic changes how that works, the integration may stop working until it's updated.
+
+## 1. Install HACS (if you don't already have it)
+
+HACS is the Home Assistant Community Store. It's how you install community integrations. You need a free GitHub account.
+
+**Home Assistant Container (Docker, for example on a Synology NAS):**
+
+1. Open a terminal on the NAS (SSH), or the Home Assistant container's terminal in Container Manager / Portainer.
+2. Go inside the container: `docker exec -it homeassistant bash` (use your container's name if it's different; `docker ps` lists them).
+3. Run the HACS download script: `wget -O - https://get.hacs.xyz | bash -`
+4. Type `exit`, then restart the container: `docker restart homeassistant`.
+
+**Home Assistant OS / Supervised:** Settings → Add-ons → Add-on Store → ⋮ → Repositories, add `https://github.com/hacs/addons`, install and start **Get HACS**, and follow its log.
+
+Then, for either:
+
+5. Clear your browser cache (or hard-refresh) and open Home Assistant.
+6. Settings → Devices & Services → **Add Integration** → search **HACS**. Tick the acknowledgements and submit.
+7. HACS shows a code. Open the GitHub link it gives, sign in, and enter the code. HACS appears in the sidebar.
+
+## 2. Install the Claude Usage integration
+
+1. Open **HACS** in the sidebar, search for **Claude Usage** and open it.
+2. Press **Download**, then restart Home Assistant (Settings → ⋮ top right → Restart).
+3. Settings → Devices & Services → **Add Integration** → search **Claude Usage**.
+4. It shows an authorisation link. Open it, sign in to your Claude account and approve.
+5. You're shown an authorisation code. Copy it, paste it into Home Assistant and press Submit.
+
+Home Assistant now has sensors such as **Session Usage**, **Session Reset Time**, **Week Usage** and **Weekly Reset Time**.
+
+**Leave the update interval at the default 300 seconds.** The integration's author reports that asking Anthropic too often gets the usage figures blocked for around 24 hours, including on claude.ai and in Claude Code. The board reading Home Assistant every minute is fine: that doesn't reach Anthropic.
+
+If the board uses a separate non-admin Home Assistant user (recommended), it can still read these sensors. Nothing extra is needed.
+
+## 3. Pick the sensors on the board
+
+1. Open the board's **Settings** page → **Home Assistant**.
+2. Press **Find sensors**. Under **Claude usage**, the board picks the session %, weekly %, and both reset-time sensors. Check them (the dropdowns show each sensor's current value).
+3. Choose whether to show Claude usage on the idle clock, and whether to pop up on the board at 80% and 95%.
+4. Press **Save**. The board restarts.
+
+The reset-time sensors are optional. Without them you get the percentages but no countdowns.
+
+## Where it appears
+
+- **On the board:** long-press the screen → swipe to the second menu page → **Claude**. Two gauges: 5-hour session and this week, with reset countdowns. Green below 80%, amber from 80%, red from 95%. Shake or press BOOT to refresh.
+- **Pop-ups:** when a limit passes 80% and again at 95% (not on the first reading after start-up).
+- **Phone notifications:** tick *Claude usage passes 80% / 95%* under Notifications in settings (needs ntfy set up).
+- **Idle clock:** "Claude 42% - week 18%" takes its turn on the bottom line.
+- **Dashboard:** a **Claude usage** card with bars, reset times and a graph over 24 hours, 7 days or 30 days. The board saves a reading every 10 minutes and keeps 31 days.
+
+## If it doesn't work
+
+| What you see | What to do |
+|---|---|
+| *No Claude usage sensors found* after Find sensors | Check the Claude Usage integration is set up and its sensors show values in Home Assistant (Settings → Devices & Services → Claude Usage). The board finds sensors with "claude" in their name. |
+| Gauges show **--** | The sensor is *unavailable* in Home Assistant. Open it there: the integration may need you to sign in again, or Anthropic may be limiting requests. |
+| *Sensor not found: sensor.xxx* | The sensor was renamed in Home Assistant (this happens if Anthropic renames a limit). Press **Find sensors** again and pick the new one. |
+| **Old reading** | The board hasn't had an answer from Home Assistant for 15 minutes. `/debug` shows the last answer and any error. |

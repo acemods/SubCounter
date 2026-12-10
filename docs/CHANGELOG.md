@@ -2,6 +2,15 @@
 
 All builds are in [`builds/`](../builds). Source snapshots for most versions are in the git history.
 
+## v14.8
+- **New Claude app: your Claude usage limits.** Shows how much of your Claude plan's 5-hour session and weekly limits you've used, as two gauges with reset countdowns (green, amber from 80%, red from 95%). The numbers come from a Claude usage integration in Home Assistant, so your Claude sign-in never goes on the board. See [Claude usage](CLAUDE-USAGE.md).
+- Find sensors also finds the Claude usage sensors and picks the right four
+- A pop-up on the board when a limit passes 80% and 95%, and an optional phone notification (ntfy)
+- Claude usage takes a turn on the idle clock's bottom line
+- Dashboard: a **Claude usage** card with bars, reset times and a 24 h / 7 day / 30 day graph. A reading is saved every 10 minutes and kept 31 days
+- `/debug` shows the latest Claude usage reading
+- Menu: the Claude tile is on page 2, so Device is now on page 2 and Summary on page 3
+
 ## v14.7
 - **Adding more Home Assistant sensors was awkward.** Find sensors only filled empty rows with sensors that weren't used yet, and the boxes only suggested sensors matching what was already typed. Find sensors now shows **every** temperature and humidity sensor in Home Assistant with a tick box (rooms you already have show their room name). Tick to add a room, untick to remove it.
 - The sensor boxes become dropdowns after Find sensors, showing each sensor's current reading and ID, so identical-looking sensors can be told apart

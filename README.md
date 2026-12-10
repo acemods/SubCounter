@@ -6,6 +6,7 @@ A desk gadget built on the **Waveshare ESP32-C6-Touch-LCD-1.47** that shows live
 
 ## What's new
 
+- **v14.8:** new **Claude** app: your Claude 5-hour and weekly usage limits via Home Assistant, with reset countdowns, pop-ups at 80%/95% and a dashboard graph ([setup](docs/CLAUDE-USAGE.md))
 - **v14.7:** pick Home Assistant sensors from a tick-list; up to 10 rooms
 - **v14.6:** temperature and humidity graphs for your Home Assistant rooms on the dashboard (24 hours, 7 days or 30 days)
 - **v14.5:** the idle clock shows all your Home Assistant rooms, taking turns every 4 seconds
@@ -68,6 +69,7 @@ Full history: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
 **Apps** (long-press the screen, or hold BOOT for 1 s, for the home menu; swipe left for Device)
 - **Creators:** your YouTube and Twitch channels (the subscriber counter itself)
+- **Claude:** how much of your Claude 5-hour and weekly usage limits you've used, with reset countdowns, via Home Assistant: see [Claude usage](docs/CLAUDE-USAGE.md)
 - **Home:** room temperature and humidity from your Home Assistant sensors (Matter, Zigbee, Thread...): see [Home Assistant](docs/HOME-ASSISTANT.md)
 - **Weather:** clock, current conditions, next 12 hours, tomorrow, and a rain warning (Open-Meteo, no key needed)
 - **Spotify:** album art, scrolling title and artist, progress bar; tap to play or pause, swipe to skip, swipe up or down for volume. One-click sign-in from the settings page (via a small relay page you host on GitHub Pages)
@@ -101,7 +103,7 @@ Full history: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
 ## Quick start
 
-1. **Flash the board.** Open <https://espressif.github.io/esptool-js/> in Chrome, connect the board, and flash `builds/latest/SubCounter-v14.7-FULL-new-board-flash-at-0x0.bin` at address **0x0**.
+1. **Flash the board.** Open <https://espressif.github.io/esptool-js/> in Chrome, connect the board, and flash `builds/latest/SubCounter-v14.8-FULL-new-board-flash-at-0x0.bin` at address **0x0**.
 2. **Set it up.** The board shows *SETUP MODE*. Join the Wi-Fi network **SubCounter-Setup** from your phone, and the setup page opens by itself (or go to <http://192.168.4.1>). Pick your Wi-Fi, add your YouTube channels and a YouTube Data API key, then save.
 3. **Use it.** The board shows a QR code and its address for a few seconds, then your subscriber count. Scan the code, or open **<http://subcounter.local>**, for the dashboard.
 
