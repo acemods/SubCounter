@@ -1,7 +1,7 @@
 {
- "version": "14.8",
- "app": "SubCounter-v14.8-APP-ONLY.bin",
- "size": 1882624,
- "md5": "9b83c3310159da631f110471df382e8e",
- "notes": "New Claude app: your Claude 5-hour and weekly usage limits from Home Assistant, with reset countdowns, 80%/95% pop-ups, a dashboard card and graph."
+ "version": "14.9",
+ "app": "SubCounter-v14.9-APP-ONLY.bin",
+ "size": 1883280,
+ "md5": "bb43425eaa0b8f16bac5d0eeb29e4a7c",
+ "notes": "Fixes a half-second screen pause every 10 minutes while saving Home Assistant and Claude usage history."
 }

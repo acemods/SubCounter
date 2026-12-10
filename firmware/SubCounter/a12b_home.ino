@@ -65,10 +65,11 @@ void haCleanFiles() {
   for (int k = 0; k < ng; k++) LittleFS.remove(gone[k]);
 }
 time_t haLastRec = 0;
-// add one reading to a history file; about once a day, drop readings older than 31 days
-void haAppend(const String &p, const HaSample &smp, time_t now) {
+// add one reading to a history file; when trim is set, also drop readings older than 31 days
+void haAppend(const String &p, const HaSample &smp, time_t now, bool trim) {
   File f = LittleFS.open(p, "a"); if (!f) return;
   f.write((uint8_t *)&smp, sizeof(smp)); f.close();
+  if (!trim) return;
   File rf = LittleFS.open(p, "r"); HaSample first; bool old = false;
   if (rf) { old = rf.read((uint8_t *)&first, sizeof(first)) == sizeof(first) && now - (time_t)first.t > HA_HIST_AGE + 86400; rf.close(); }
   if (!old) return;
@@ -78,24 +79,31 @@ void haAppend(const String &p, const HaSample &smp, time_t now) {
   LittleFS.remove(p); LittleFS.rename("/hatmp.bin", p);
 }
 #define CL_HIST "/cl.bin"                        // Claude usage: session % in t10, weekly % in h10
+// Runs on the network task holding the data lock. It copies the readings, then lets go of the
+// lock while it writes the files, so the screen and web pages don't wait for the storage.
 void haRecord() {
   if (!fsOk || !timeValid()) return;
   time_t now = nowT();
   if (haLastRec && now - haLastRec < HA_REC_EVERY) return;
-  static bool cleaned = false; if (!cleaned) { cleaned = true; haCleanFiles(); }
   haLastRec = now;
+  String path[HA_MAX + 1]; HaSample smp[HA_MAX + 1]; int n = 0;
   for (int i = 0; i < haN; i++) {
     HaRoom &r = haRoom[i];
     if (!r.at || millis() - r.at > 120000UL) continue;          // nothing fresh from this room
-    HaSample smp = { (uint32_t)now, isnan(r.t) || !r.tEnt.length() ? (int16_t)HA_NA_T : (int16_t)lroundf(r.t * 10),
-                     isnan(r.h) || !r.hEnt.length() ? (uint16_t)HA_NA_H : (uint16_t)lroundf(r.h * 10) };
-    if (smp.t10 == HA_NA_T && smp.h10 == HA_NA_H) continue;
-    haAppend(haHistPath(r), smp, now);
+    HaSample x = { (uint32_t)now, isnan(r.t) || !r.tEnt.length() ? (int16_t)HA_NA_T : (int16_t)lroundf(r.t * 10),
+                   isnan(r.h) || !r.hEnt.length() ? (uint16_t)HA_NA_H : (uint16_t)lroundf(r.h * 10) };
+    if (x.t10 == HA_NA_T && x.h10 == HA_NA_H) continue;
+    path[n] = haHistPath(r); smp[n++] = x;
   }
   if (clOn() && clAt && millis() - clAt < 120000UL && (!isnan(clSess) || !isnan(clWeek))) {
-    HaSample smp = { (uint32_t)now, isnan(clSess) ? (int16_t)HA_NA_T : (int16_t)lroundf(clSess * 10), isnan(clWeek) ? (uint16_t)HA_NA_H : (uint16_t)lroundf(clWeek * 10) };
-    haAppend(CL_HIST, smp, now);
+    HaSample x = { (uint32_t)now, isnan(clSess) ? (int16_t)HA_NA_T : (int16_t)lroundf(clSess * 10), isnan(clWeek) ? (uint16_t)HA_NA_H : (uint16_t)lroundf(clWeek * 10) };
+    path[n] = CL_HIST; smp[n++] = x;
   }
+  static bool cleaned = false; bool clean = !cleaned; cleaned = true;
+  static time_t lastTrim = 0; bool trim = !lastTrim || now - lastTrim > 86400; if (trim) lastTrim = now;   // old readings: once a day
+  NetIO io;
+  if (clean) haCleanFiles();
+  for (int k = 0; k < n; k++) haAppend(path[k], smp[k], now, trim);
 }
 
 void clStore(const String *st, const String *unit, const int *code, const String *ent);

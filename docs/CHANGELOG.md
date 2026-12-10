@@ -2,6 +2,9 @@
 
 All builds are in [`builds/`](../builds). Source snapshots for most versions are in the git history.
 
+## v14.9
+- **Screen paused for about half a second every 10 minutes.** Saving the Home Assistant rooms' and Claude usage history wrote each file while holding the lock the screen and web pages also need. The readings are now copied first and the files written after letting go of it. The check for readings older than 31 days now runs once a day instead of every time.
+
 ## v14.8
 - **New Claude app: your Claude usage limits.** Shows how much of your Claude plan's 5-hour session and weekly limits you've used, as two gauges with reset countdowns (green, amber from 80%, red from 95%). The numbers come from a Claude usage integration in Home Assistant, so your Claude sign-in never goes on the board. See [Claude usage](CLAUDE-USAGE.md).
 - Find sensors also finds the Claude usage sensors and picks the right four

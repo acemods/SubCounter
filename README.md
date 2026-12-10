@@ -6,6 +6,7 @@ A desk gadget built on the **Waveshare ESP32-C6-Touch-LCD-1.47** that shows live
 
 ## What's new
 
+- **v14.9:** no more half-second screen pause every 10 minutes when room and Claude usage history is saved
 - **v14.8:** new **Claude** app: your Claude 5-hour and weekly usage limits via Home Assistant, with reset countdowns, pop-ups at 80%/95% and a dashboard graph ([setup](docs/CLAUDE-USAGE.md))
 - **v14.7:** pick Home Assistant sensors from a tick-list; up to 10 rooms
 - **v14.6:** temperature and humidity graphs for your Home Assistant rooms on the dashboard (24 hours, 7 days or 30 days)
@@ -103,7 +104,7 @@ Full history: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
 ## Quick start
 
-1. **Flash the board.** Open <https://espressif.github.io/esptool-js/> in Chrome, connect the board, and flash `builds/latest/SubCounter-v14.8-FULL-new-board-flash-at-0x0.bin` at address **0x0**.
+1. **Flash the board.** Open <https://espressif.github.io/esptool-js/> in Chrome, connect the board, and flash `builds/latest/SubCounter-v14.9-FULL-new-board-flash-at-0x0.bin` at address **0x0**.
 2. **Set it up.** The board shows *SETUP MODE*. Join the Wi-Fi network **SubCounter-Setup** from your phone, and the setup page opens by itself (or go to <http://192.168.4.1>). Pick your Wi-Fi, add your YouTube channels and a YouTube Data API key, then save.
 3. **Use it.** The board shows a QR code and its address for a few seconds, then your subscriber count. Scan the code, or open **<http://subcounter.local>**, for the dashboard.
 
