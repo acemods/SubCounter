@@ -129,7 +129,7 @@ Room temperature and humidity from Home Assistant. Long-press → swipe left →
 
 ## AI usage app
 
-Your Claude and/or ChatGPT Codex 5-hour and weekly usage. With one service set up it shows two gauges, with when each resets. Green below 80%, amber from 80%, red from 95%. With both, a block for each with bars. Long-press → swipe to page 2 → **AI usage**. Shake or press BOOT to refresh. It also pops up when a limit passes 80% and 95%, takes a turn on the idle clock, and has a card with a graph on the dashboard. Setup: [Claude usage](CLAUDE-USAGE.md).
+Your Claude and/or ChatGPT Codex 5-hour and weekly usage. With one service set up it shows two gauges, with when each resets. Green below 80%, amber from 80%, red from 95%. With both, a block for each with bars. Long-press → swipe to page 2 → **AI usage**. Shake or press BOOT to refresh. It also pops up when a limit passes 80% and 95%, takes a turn on the idle clock, and has a card with a graph on the dashboard. Setup: [Claude and Codex usage](CLAUDE-USAGE.md). If OpenAI has paused the Codex 5-hour limit, Codex shows just its weekly bar.
 
 ## Web dashboard
 

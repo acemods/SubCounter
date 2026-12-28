@@ -6,6 +6,7 @@ A desk gadget built on the **Waveshare ESP32-C6-Touch-LCD-1.47** that shows live
 
 ## What's new
 
+- **v15.1:** Find sensors recognises the Codex-LB Rates sensors (they're named after your account, not "Codex")
 - **v15.0:** the Claude app becomes **AI usage**: your ChatGPT plan's Codex 5-hour and weekly limits alongside Claude's ([setup](docs/CLAUDE-USAGE.md))
 - **v14.9:** no more half-second screen pause every 10 minutes when room and Claude usage history is saved
 - **v14.8:** new **Claude** app: your Claude 5-hour and weekly usage limits via Home Assistant, with reset countdowns, pop-ups at 80%/95% and a dashboard graph ([setup](docs/CLAUDE-USAGE.md))
@@ -71,7 +72,7 @@ Full history: [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
 **Apps** (long-press the screen, or hold BOOT for 1 s, for the home menu; swipe left for Device)
 - **Creators:** your YouTube and Twitch channels (the subscriber counter itself)
-- **AI usage:** how much of your Claude and ChatGPT Codex 5-hour and weekly usage limits you've used, with reset countdowns, via Home Assistant: see [Claude usage](docs/CLAUDE-USAGE.md)
+- **AI usage:** how much of your Claude and ChatGPT Codex 5-hour and weekly usage limits you've used, with reset countdowns, via Home Assistant: see [Claude and Codex usage](docs/CLAUDE-USAGE.md)
 - **Home:** room temperature and humidity from your Home Assistant sensors (Matter, Zigbee, Thread...): see [Home Assistant](docs/HOME-ASSISTANT.md)
 - **Weather:** clock, current conditions, next 12 hours, tomorrow, and a rain warning (Open-Meteo, no key needed)
 - **Spotify:** album art, scrolling title and artist, progress bar; tap to play or pause, swipe to skip, swipe up or down for volume. One-click sign-in from the settings page (via a small relay page you host on GitHub Pages)
