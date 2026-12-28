@@ -323,7 +323,7 @@ int haFindAt(const String &base, const String &token, JsonArray out, int &nT, in
   bool tls = base.startsWith("https://");
   JsonDocument filter;
   filter["entity_id"] = true; filter["state"] = true;
-  filter["attributes"]["device_class"] = true; filter["attributes"]["friendly_name"] = true; filter["attributes"]["unit_of_measurement"] = true;
+  filter["attributes"]["device_class"] = true; filter["attributes"]["friendly_name"] = true; filter["attributes"]["unit_of_measurement"] = true; filter["attributes"]["resets_at"] = true;
   NetIO io;
   WiFiClient plain; WiFiClientSecure sec; if (tls) sec.setInsecure();
   HTTPClient http; http.useHTTP10(true);          // no chunked replies, so the stream is plain JSON
@@ -346,9 +346,19 @@ int haFindAt(const String &base, const String &token, JsonArray out, int &nT, in
         else {                                        // AI usage sensors: a % or a reset time, with "claude" or "codex" in the name
           String nm = e["attributes"]["friendly_name"] | ""; nm.toLowerCase();
           bool isCl = id.indexOf("claude") >= 0 || nm.indexOf("claude") >= 0;
-          bool isCx = !isCl && (id.indexOf("codex") >= 0 || nm.indexOf("codex") >= 0 || id.indexOf("chatgpt") >= 0 || nm.indexOf("chatgpt") >= 0);
-          if (!isCl && !isCx) continue;
           String u = e["attributes"]["unit_of_measurement"] | "";
+          bool isCx = !isCl && (id.indexOf("codex") >= 0 || nm.indexOf("codex") >= 0 || id.indexOf("chatgpt") >= 0 || nm.indexOf("chatgpt") >= 0);
+          // Codex-LB Rates names its sensors after the account ("you@example.com Weekly remaining"), so also
+          // spot them by what they are: a quota with a reset time, or a "<window> remaining/used" percentage
+          if (!isCl && !isCx && dc != "battery") {
+            bool hasReset = !e["attributes"]["resets_at"].isNull();
+            bool quota = (nm.endsWith(" remaining") || nm.endsWith(" used") || id.endsWith("_remaining") || id.endsWith("_used") ||
+                          nm.endsWith(" resets") || nm.endsWith(" reset") || id.endsWith("_resets") || id.endsWith("_reset")) &&
+                         (nm.indexOf("week") >= 0 || nm.indexOf("5h") >= 0 || nm.indexOf("5-hour") >= 0 || nm.indexOf("hour") >= 0 ||
+                          nm.indexOf("daily") >= 0 || nm.indexOf("primary") >= 0 || nm.indexOf("secondary") >= 0);
+            isCx = hasReset || (quota && (u == "%" || nm.indexOf("reset") >= 0));
+          }
+          if (!isCl && !isCx) continue;
           bool rst = dc == "timestamp" || (isCx && (id.indexOf("reset") >= 0 || nm.indexOf("reset") >= 0) && id.indexOf("credit") < 0 && nm.indexOf("credit") < 0);
           if (rst) c = isCl ? "r" : "R"; else if (u == "%") c = isCl ? "u" : "U"; else continue;
           nC++;

@@ -61,7 +61,7 @@ Codex-LB Rates isn't in HACS's built-in list. Add it as a custom repository:
 4. Settings → Devices & Services → **Add Integration** → **Codex-LB Rates** → choose **ChatGPT / Codex CLI**.
 5. Sign in with the recommended **device code**: you're given a code to enter on OpenAI's site.
 
-It reports **% left**. The board turns that into % used, so it matches Claude (*The Codex sensors show % left* in settings, ticked automatically). Its reset sensors are countdowns: the board uses the exact time they keep in their `resets_at` attribute.
+Its sensors are named after your account, for example *5h remaining*, *5h resets*, *Weekly remaining* and *Weekly resets* (v15.1 or later finds them). It reports **% left**. The board turns that into % used, so it matches Claude (*The Codex sensors show % left* in settings, ticked automatically). Its reset sensors are countdowns: the board uses the exact time they keep in their `resets_at` attribute.
 
 ## 3. Pick the sensors on the board
 

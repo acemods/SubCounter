@@ -2,6 +2,10 @@
 
 All builds are in [`builds/`](../builds). Source snapshots for most versions are in the git history.
 
+## v15.1
+- **Find sensors didn't find the Codex sensors.** Codex-LB Rates names its sensors after your account ("you@example.com 5h remaining", "… Weekly resets"), with no "Codex" in the name. Find sensors now also recognises them by what they are: a "5h / Weekly remaining" percentage, a "… resets" countdown, or any sensor with a `resets_at` time
+- Reset countdowns written out as text ("6d 5h", "2h 14m") are understood when there's no exact reset time
+
 ## v15.0
 - **Codex (ChatGPT) usage limits alongside Claude.** The Claude app is now **AI usage**. With both set up, the board shows a block for each with 5-hour and weekly bars and reset times. With one, it keeps the two big gauges. The numbers come from the **Codex-LB Rates** integration in Home Assistant. It reports % left; the board shows % used, like Claude (a setting turns this off).
 - Find sensors finds and picks the Codex sensors too, preferring the "% left" ones and the 5-hour and weekly windows

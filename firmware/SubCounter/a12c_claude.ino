@@ -26,6 +26,18 @@ time_t clParseTime(const String &s, const String &unit) {
     }
     return (time_t)t;
   }
+  // a countdown written out: "6d 5h", "1h", "2h 14m", "45m"
+  { long secs = 0; bool any = false; const char *q = s.c_str();
+    while (*q) {
+      while (*q == ' ') q++;
+      char *e; long n = strtol(q, &e, 10); if (e == q) break;
+      while (*e == ' ') e++;
+      long mul = *e == 'd' ? 86400 : *e == 'h' ? 3600 : *e == 'm' ? 60 : *e == 's' ? 1 : 0;
+      if (!mul) break;
+      secs += n * mul; any = true; q = e;
+      while (*q && *q != ' ' && !isdigit((unsigned char)*q)) q++;   // skip the rest of "days", "min"...
+    }
+    if (any && !*q) return nowT() + (time_t)secs; }
   float v = haNum(s.c_str()); if (isnan(v)) return 0;    // some integrations give "minutes until reset" instead
   String u = unit; u.toLowerCase();
   if (u.startsWith("min")) return nowT() + (time_t)(v * 60);
