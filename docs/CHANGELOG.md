@@ -2,6 +2,9 @@
 
 All builds are in [`builds/`](../builds). Source snapshots for most versions are in the git history.
 
+## v15.2
+- Settings → Notifications: *Claude usage passes 80% / 95%* is renamed **AI usage (Claude / Codex) passes 80% / 95%**, since it covers both. Your choice carries over.
+
 ## v15.1
 - **Find sensors didn't find the Codex sensors.** Codex-LB Rates names its sensors after your account ("you@example.com 5h remaining", "… Weekly resets"), with no "Codex" in the name. Find sensors now also recognises them by what they are: a "5h / Weekly remaining" percentage, a "… resets" countdown, or any sensor with a `resets_at` time
 - Reset countdowns written out as text ("6d 5h", "2h 14m") are understood when there's no exact reset time

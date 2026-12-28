@@ -1,7 +1,7 @@
 {
- "version": "15.1",
- "app": "SubCounter-v15.1-APP-ONLY.bin",
- "size": 1891136,
- "md5": "0ea1c8aa4711d79ce1a99c434e7e0a79",
- "notes": "Find sensors now recognises Codex-LB Rates sensors, which are named after your account rather than 'Codex'."
+ "version": "15.2",
+ "app": "SubCounter-v15.2-APP-ONLY.bin",
+ "size": 1891152,
+ "md5": "a956db1371750f4b3dbba0b2915f2243",
+ "notes": "Settings: the phone notification option is now called \"AI usage (Claude / Codex) passes 80% / 95%\"."
 }

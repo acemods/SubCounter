@@ -1165,7 +1165,7 @@ void handleSettings() {
     h += "<label>ntfy topic (blank = off)</label><input name='ntfy' autocapitalize='off' autocomplete='off' spellcheck='false' value='" +
          htmlEscape(cfgNtfy) + "' placeholder='e.g. " + sug + "'>";
     h += "<small>Anyone who knows the topic name can read it, so make it hard to guess.</small>"; }
-  const char *nk[] = { "Milestones", "Channel goes live", "New records (your channel)", "Overtakes in the race", "Your new video's view milestones", "Every new subscriber (your channel)", "Claude usage passes 80% / 95%" };
+  const char *nk[] = { "Milestones", "Channel goes live", "New records (your channel)", "Overtakes in the race", "Your new video's view milestones", "Every new subscriber (your channel)", "AI usage (Claude / Codex) passes 80% / 95%" };
   for (int k = 0; k < 7; k++) {
     String nmk = "nt" + String(k);
     h += "<label><input type='checkbox' name='" + nmk + "' value='1' style='width:auto'" + String((cfgNtfyMask >> k) & 1 ? " checked" : "") + "> " + nk[k] + "</label>";

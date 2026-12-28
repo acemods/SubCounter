@@ -79,7 +79,7 @@ The reset-time sensors are optional. Without them you get the percentages but no
 
 - **On the board:** long-press the screen → swipe to the second menu page → **AI usage**. With one service: two gauges, 5-hour and this week. With both: a block each with bars. Either way with reset countdowns. Green below 80%, amber from 80%, red from 95%. Shake or press BOOT to refresh.
 - **Pop-ups:** when a limit passes 80% and again at 95% (not on the first reading after start-up).
-- **Phone notifications:** tick *Claude usage passes 80% / 95%* under Notifications in settings (needs ntfy set up). It covers Codex too.
+- **Phone notifications:** tick *AI usage (Claude / Codex) passes 80% / 95%* under Notifications in settings (needs ntfy set up).
 - **Idle clock:** "Claude 42% - week 18%" and "Codex week 1%" take their turns on the bottom line.
 - **Dashboard:** an **AI usage** card (with Claude / Codex buttons for the graph when you have both) with bars, reset times and a graph over 24 hours, 7 days or 30 days. The board saves a reading every 10 minutes and keeps 31 days.
 
