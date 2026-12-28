@@ -2,6 +2,14 @@
 
 All builds are in [`builds/`](../builds). Source snapshots for most versions are in the git history.
 
+## v15.0
+- **Codex (ChatGPT) usage limits alongside Claude.** The Claude app is now **AI usage**. With both set up, the board shows a block for each with 5-hour and weekly bars and reset times. With one, it keeps the two big gauges. The numbers come from the **Codex-LB Rates** integration in Home Assistant. It reports % left; the board shows % used, like Claude (a setting turns this off).
+- Find sensors finds and picks the Codex sensors too, preferring the "% left" ones and the 5-hour and weekly windows
+- Reset times: uses the exact time a countdown sensor keeps in its `resets_at` attribute, or the % sensor's own if no reset sensor is chosen
+- Pop-ups and phone notifications at 80% / 95% for Codex too; the idle clock shows a line for each service
+- Dashboard: the card becomes **AI usage**, with both services and a graph for either (Claude / Codex buttons)
+- `/debug` shows a line for each service. Existing Claude settings and history carry over
+
 ## v14.9
 - **Screen paused for about half a second every 10 minutes.** Saving the Home Assistant rooms' and Claude usage history wrote each file while holding the lock the screen and web pages also need. The readings are now copied first and the files written after letting go of it. The check for readings older than 31 days now runs once a day instead of every time.
 

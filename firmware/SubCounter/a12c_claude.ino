@@ -36,28 +36,37 @@ time_t clParseTime(const String &s, const String &unit) {
   return 0;
 }
 
-// Called by the network task (holding the data lock) with the four sensors' states
-void clStore(const String *st, const String *unit, const int *code, const String *ent) {
+// Called by the network task (holding the data lock) with service p's four sensors: state, unit,
+// "resets_at" attribute and HTTP code
+void aiStore(int p, const String *st, const String *unit, const String *rat, const int *code) {
+  AiProv &a = ai[p];
   bool got = false;
-  if (ent[0].length() && code[0] == 200) { clSess = haNum(st[0].c_str()); got = true; }
-  if (ent[1].length() && code[1] == 200) { clWeek = haNum(st[1].c_str()); got = true; }
-  if (ent[2].length() && code[2] == 200) clSessR = clParseTime(st[2], unit[2]);
-  if (ent[3].length() && code[3] == 200) clWeekR = clParseTime(st[3], unit[3]);
-  if (!got) return;
-  clAt = millis();
-  // a pop-up (and phone notification) when a limit passes 80% and again at 95%
-  static int level[2] = { -1, -1 };              // -1: first reading since start-up, so no pop-up for it
-  float v[2] = { clSess, clWeek };
   for (int w = 0; w < 2; w++) {
-    if (isnan(v[w])) continue;
-    int lv = v[w] >= 95 ? 2 : (v[w] >= 80 ? 1 : 0);
-    if (level[w] >= 0 && lv > level[w] && (cfgClAlert || (cfgNtfy.length() && (cfgNtfyMask & 64))))
-      addAlert(Alert{ A_CLAUDE, w, -1, (long)lroundf(v[w]), lv == 2 ? 95L : 80L });
-    level[w] = lv;
+    if (!a.e[w].length() || code[w] != 200) continue;
+    float v = haNum(st[w].c_str());
+    a.v[w] = isnan(v) ? NAN : (a.left ? 100.0f - v : v);       // always kept as "% used"
+    got = true;
+    if (!a.e[2 + w].length() && rat[w].length()) a.r[w] = clParseTime(rat[w], "");   // no reset sensor: use the % sensor's own
+  }
+  for (int w = 0; w < 2; w++) {
+    if (!a.e[2 + w].length() || code[2 + w] != 200) continue;
+    time_t t = rat[2 + w].length() ? clParseTime(rat[2 + w], "") : 0;   // a countdown sensor keeps its exact time in resets_at
+    if (!t) t = clParseTime(st[2 + w], unit[2 + w]);
+    a.r[w] = t;
+  }
+  if (!got) return;
+  a.at = millis();
+  // a pop-up (and phone notification) when a limit passes 80% and again at 95%
+  for (int w = 0; w < 2; w++) {
+    if (isnan(a.v[w])) continue;
+    int lv = a.v[w] >= 95 ? 2 : (a.v[w] >= 80 ? 1 : 0);
+    if (a.level[w] >= 0 && lv > a.level[w] && (cfgClAlert || (cfgNtfy.length() && (cfgNtfyMask & 64))))   // not for the first reading
+      addAlert(Alert{ A_CLAUDE, p * 2 + w, -1, (long)lroundf(a.v[w]), lv == 2 ? 95L : 80L });
+    a.level[w] = lv;
   }
 }
 
-bool clFresh() { return clAt && millis() - clAt < 15UL * 60000UL; }
+bool aiFresh(int p) { return ai[p].at && millis() - ai[p].at < 15UL * 60000UL; }
 uint16_t clColour(float pct) { return pct >= 95 ? C_RED : (pct >= 80 ? C_GOLD : C_GREEN); }
 
 // "resets in 2 h 14 m", "resets in 45 m", "resets Mon 09:00"
@@ -104,51 +113,85 @@ void drawClaudeIcon(int cx, int cy) {            // a little gauge
   gfx->fillCircle(cx, cy + 4, 4, C_WHITE);
 }
 
+// One service, one limit, as a row: "5 hours   63%" over a bar, with the reset time under it
+static void aiBar(int x, int w, int y, float pct, const char *label, time_t reset, bool fresh) {
+  ft(x, y + 16, label, F_S, C_GREY);
+  String v = isnan(pct) ? String("--") : String(lroundf(pct)) + "%";
+  ftR(x + w, y + 18, v, F_M, fresh && !isnan(pct) ? C_WHITE : C_GREY);
+  gfx->fillRoundRect(x, y + 24, w, 8, 4, 0x2104);
+  if (!isnan(pct) && pct > 0) gfx->fillRoundRect(x, y + 24, max(8, (int)(w * constrain(pct, 0.0f, 100.0f) / 100.0f)), 8, 4, fresh ? clColour(pct) : C_DKGREY);
+  String rs = clResetText(reset);
+  if (rs.length()) ft(x, y + 46, rs, F_XS2, C_GREY);
+}
+
 void drawClaude() {
   gfx->fillScreen(C_BG);
-  if (!clOn()) {
+  int on[AI_N], n = 0; for (int p = 0; p < AI_N; p++) if (aiOn(p)) on[n++] = p;
+  if (!n) {
     drawClaudeIcon(160, 52);
-    ftC(108, "Claude usage", F_M, C_WHITE, gfx->width());
-    ftC(134, "Add the usage sensors on the settings", F_S, C_GREY, gfx->width());
-    ftC(154, "page, under Home Assistant", F_S, C_GREY, gfx->width());
+    ftC(108, "AI usage", F_M, C_WHITE, gfx->width());
+    ftC(134, "Add the Claude or Codex usage sensors on", F_S, C_GREY, gfx->width());
+    ftC(154, "the settings page, under Home Assistant", F_S, C_GREY, gfx->width());
     return;
   }
-  ft(8, 22, "Claude usage", F_M, C_CLAUDE);
-  bool fresh = clFresh();
-  if (!clAt) {
+  bool anyAt = false; for (int k = 0; k < n; k++) if (ai[on[k]].at) anyAt = true;
+  if (!anyAt) {
+    ft(8, 22, n == 1 ? String(ai[on[0]].name) + " usage" : String("AI usage"), F_M, n == 1 ? ai[on[0]].col : C_GOLD);
     ftC(96, haErr.length() ? "Can't get the readings" : "Asking Home Assistant...", F_M, haErr.length() ? C_RED : C_GREY);
     if (haErr.length()) ftC(124, fit(haErr, F_S, RIGHT_EDGE - 4), F_S, C_GREY);
     return;
   }
-  if (!fresh) ftR(RIGHT_EDGE, 22, "old reading", F_S, C_RED);
-  bool two = cfgClSess.length() && cfgClWeek.length();
-  if (two) {
-    clGauge(84, 88, 52, clSess, "5 hours", clSessR, fresh);
-    clGauge(236, 88, 52, clWeek, "this week", clWeekR, fresh);
-  } else if (cfgClSess.length()) clGauge(160, 88, 52, clSess, "5 hours", clSessR, fresh);
-  else clGauge(160, 88, 52, clWeek, "this week", clWeekR, fresh);
+  if (n == 1) {                                          // one service: two big gauges
+    AiProv &a = ai[on[0]]; bool fresh = aiFresh(on[0]);
+    ft(8, 22, String(a.name) + " usage", F_M, a.col);
+    if (!fresh) ftR(RIGHT_EDGE, 22, a.at ? "old reading" : "no reading yet", F_S, C_RED);
+    bool two = a.e[0].length() && a.e[1].length();
+    if (two) { clGauge(84, 88, 52, a.v[0], "5 hours", a.r[0], fresh); clGauge(236, 88, 52, a.v[1], "this week", a.r[1], fresh); }
+    else if (a.e[0].length()) clGauge(160, 88, 52, a.v[0], "5 hours", a.r[0], fresh);
+    else clGauge(160, 88, 52, a.v[1], "this week", a.r[1], fresh);
+    return;
+  }
+  // both services: a block each, 5-hour on the left and the week on the right
+  for (int k = 0; k < n; k++) {
+    AiProv &a = ai[on[k]]; bool fresh = aiFresh(on[k]);
+    int y = 2 + k * 86;
+    ft(10, y + 16, a.name, F_M, a.col);
+    if (!fresh) ftR(RIGHT_EDGE, y + 16, a.at ? "old reading" : "no reading yet", F_XS2, C_RED);
+    if (a.e[0].length() && a.e[1].length()) { aiBar(10, 140, y + 18, a.v[0], "5 hours", a.r[0], fresh); aiBar(166, RIGHT_EDGE - 166, y + 18, a.v[1], "week", a.r[1], fresh); }
+    else if (a.e[0].length()) aiBar(10, RIGHT_EDGE - 10, y + 18, a.v[0], "5 hours", a.r[0], fresh);
+    else aiBar(10, RIGHT_EDGE - 10, y + 18, a.v[1], "this week", a.r[1], fresh);
+    if (k == 0) gfx->drawFastHLine(10, 86, RIGHT_EDGE - 10, 0x2104);
+  }
 }
 
-// For the idle clock: "Claude 42% - week 18%"
-String clClockLine() {
-  if (!cfgClClock || !clOn() || !clFresh()) return "";
-  String s = "Claude";
-  if (!isnan(clSess)) s += " " + String(lroundf(clSess)) + "%";
-  if (!isnan(clWeek)) s += String(isnan(clSess) ? " " : "  -  week ") + String(lroundf(clWeek)) + "%";
-  return s;
+// For the idle clock, one line per service: "Claude 42%  -  week 18%"
+int aiClockLines(String *out, uint16_t *col) {
+  if (!cfgClClock) return 0;
+  int n = 0;
+  for (int p = 0; p < AI_N; p++) {
+    AiProv &a = ai[p];
+    if (!aiOn(p) || !aiFresh(p)) continue;
+    String s = a.name;
+    if (!isnan(a.v[0])) s += " " + String(lroundf(a.v[0])) + "%";
+    if (!isnan(a.v[1])) s += String(isnan(a.v[0]) ? " week " : "  -  week ") + String(lroundf(a.v[1])) + "%";
+    out[n] = s; col[n++] = a.col;
+  }
+  return n;
 }
 
-// The pop-up when a limit passes 80% / 95%
+// The pop-up when a limit passes 80% / 95%. which = service * 2 + (0 5-hour, 1 week)
 void showClaudeAlert(int which, int level, int pct) {
   if (!cfgClAlert) return;
+  AiProv &a = ai[constrain(which / 2, 0, AI_N - 1)]; int w = which % 2;
   uint16_t col = level >= 95 ? C_RED : C_GOLD;
   for (int i = 0; i < 4; i++) { gfx->fillScreen(i % 2 ? C_BG : col); delay(110); }
   gfx->fillScreen(C_BG);
-  ftC(30, "CLAUDE USAGE", F_M, C_CLAUDE, gfx->width());
+  String head = String(a.name) + " USAGE"; head.toUpperCase();
+  ftC(30, head, F_M, a.col, gfx->width());
   String m = String(pct) + "%";
   ftC(100, m, numFont(m, gfx->width() - 20), col, gfx->width());
-  ftC(130, which == 0 ? "of your 5-hour limit" : "of your weekly limit", F_M, C_WHITE, gfx->width());
-  String rs = clResetText(which == 0 ? clSessR : clWeekR);
+  ftC(130, w == 0 ? "of your 5-hour limit" : "of your weekly limit", F_M, C_WHITE, gfx->width());
+  String rs = clResetText(a.r[w]);
   if (rs.length()) ftC(160, rs, F_S, C_GREY, gfx->width());
   waitShowing(ALERT_MS);
 }

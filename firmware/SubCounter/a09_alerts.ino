@@ -133,8 +133,9 @@ String chLink(int i) {
 }
 void notifyAlert(const Alert &a) {
   if (a.type == A_CLAUDE) {
-    if (cfgNtfyMask & 64) queueNote("Claude usage " + String(a.delta) + "%", String(a.idx == 0 ? "Of your 5-hour limit." : "Of your weekly limit.") +
-                                    (clResetText(a.idx == 0 ? clSessR : clWeekR).length() ? " " + clResetText(a.idx == 0 ? clSessR : clWeekR) + "." : String("")), "warning", "");
+    AiProv &pv = ai[constrain(a.idx / 2, 0, AI_N - 1)]; String rs = clResetText(pv.r[a.idx % 2]);
+    if (cfgNtfyMask & 64) queueNote(String(pv.name) + " usage " + String(a.delta) + "%", String(a.idx % 2 == 0 ? "Of your 5-hour limit." : "Of your weekly limit.") +
+                                    (rs.length() ? " " + rs + "." : String("")), "warning", "");
     return;
   }
   String nm = ch[a.idx].title.length() ? ch[a.idx].title : ch[a.idx].handle;

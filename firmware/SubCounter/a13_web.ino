@@ -363,7 +363,7 @@ header{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:
 @container (max-width:540px){.rvt td.nm2 img{width:48px;height:27px}.rvt td.nm2 a{gap:6px}.rvt td,.rvt th{padding:6px 3px}.rvt td.er{font-size:12px}}
 @container (max-width:440px){.rvt td.nm2 img{display:none}}
 @media(max-width:520px){.rvt .lkc{display:none}.rvt td.nm2 img{width:48px;height:27px}.rvt td.nm2 a{gap:6px}.rvt td,.rvt th{padding:6px 3px}.rvt td.er{font-size:12px}}details.earn>.sub{margin-top:2px;font-size:12px}.vchips>.sub{margin-right:2px}.vb{color:var(--blue)}.tsep{width:1px;height:20px;background:var(--line);margin:0 4px}.lvbox{margin-top:14px;padding:12px;border-radius:12px;background:#17202b}
-.home .hum{color:var(--blue);font-weight:600;margin-left:6px}.home .hd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}.hg{position:relative}.clrow{margin:10px 0 4px}.clrow.old{opacity:.5}.clh{display:flex;justify-content:space-between;align-items:baseline}.clh b{font-size:22px}.clbar{height:10px;border-radius:5px;background:#2a2a2e;overflow:hidden;margin:6px 0 4px}.clbar i{display:block;height:100%;border-radius:5px}.hsvg{width:100%;height:170px;display:block;touch-action:pan-y}.hleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}.home .old{opacity:.5}.side{min-width:0}.morning{min-width:0;overflow:hidden}.morning .me span{color:var(--gold)}.morning .mv{display:flex;gap:10px;align-items:flex-start;margin-top:8px;color:var(--text);text-decoration:none}.morning .mv img{width:96px;height:54px;border-radius:6px;object-fit:cover;flex:none;background:var(--line)}.morning .mv>div{min-width:0}.morning .mv .t{font-weight:600;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.morning .mv .sub{margin-top:2px}.morning .list .pi{margin-right:5px}
+.home .hum{color:var(--blue);font-weight:600;margin-left:6px}.home .hd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}.hg{position:relative}.clrow{margin:10px 0 4px}.aib+.aib{margin-top:14px;padding-top:10px;border-top:1px solid #2a2a2e}.aih{font-weight:700;font-size:15px}.clrow.old{opacity:.5}.clh{display:flex;justify-content:space-between;align-items:baseline}.clh b{font-size:22px}.clbar{height:10px;border-radius:5px;background:#2a2a2e;overflow:hidden;margin:6px 0 4px}.clbar i{display:block;height:100%;border-radius:5px}.hsvg{width:100%;height:170px;display:block;touch-action:pan-y}.hleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}.home .old{opacity:.5}.side{min-width:0}.morning{min-width:0;overflow:hidden}.morning .me span{color:var(--gold)}.morning .mv{display:flex;gap:10px;align-items:flex-start;margin-top:8px;color:var(--text);text-decoration:none}.morning .mv img{width:96px;height:54px;border-radius:6px;object-fit:cover;flex:none;background:var(--line)}.morning .mv>div{min-width:0}.morning .mv .t{font-weight:600;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.morning .mv .sub{margin-top:2px}.morning .list .pi{margin-right:5px}
 header h1{font-size:18px;margin:0;flex:1}header .meta{color:var(--muted);font-size:13px}
 .btn{border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:13px;color:var(--text);background:var(--card);cursor:pointer}
 main{max-width:1500px;margin:0 auto;padding:20px}
@@ -616,17 +616,22 @@ row.append(h('div',{class:'card'},h('h2',{text:'Last 24 hours'}),h('div',{class:
 {const mv=C.filter(c=>c.vw&&!c.tw).sort((a,b)=>b.vw.d1-a.vw.d1);if(mv.length>1)row.append(h('div',{class:'card'},h('h2',{text:'Most viewed · 24 h'}),h('div',{class:'sub',style:'margin:-8px 0 8px',text:'Channel views gained (YouTube updates these every few hours)'}),h('div',{class:'list'},mv.slice(0,5).map(c=>h('div',{},h('span',{text:name(c)}),h('b',{class:'vb',text:'+'+cmp(Math.max(0,c.vw.d1))}))))))}
 // weather
 if(D.wx){const w=D.wx;row.append(h('div',{class:'card'},h('h2',{text:'Weather · '+w.place}),h('div',{class:'big',text:w.temp+'°'}),h('div',{text:w.text+' · feels '+w.feels+'°'}),h('div',{class:'sub',text:`High ${w.hi}° · Low ${w.lo}° · Wind ${w.wind} mph`}),w.rainHour>=0?h('div',{style:'margin-top:8px;color:var(--blue)',text:`Rain likely around ${String(w.rainHour).padStart(2,'0')}:00 (${w.rainPct}%)`}):null))}
-// Claude usage: the 5-hour and weekly limits, with a graph
-if(D.claude){const C=D.claude,box=h('div',{class:'hg'}),ctl=h('div',{class:'ctl',style:'margin:14px 0 4px'}),old=C.ago<0||C.ago>900;
+// AI usage (Claude, Codex): the 5-hour and weekly limits, with a graph
+if(D.ai&&D.ai.length){const A=D.ai,box=h('div',{class:'hg'}),ctl=h('div',{class:'ctl',style:'margin:14px 0 4px'}),PC={Claude:'#d97757',Codex:'#19c37d'};
 const rt=t=>{if(!t)return'';const l=t-Date.now()/1000;if(l<=0)return'resetting now';if(l<3600)return'resets in '+Math.ceil(l/60)+' m';if(l<86400)return'resets in '+Math.floor(l/3600)+' h '+Math.floor(l%3600/60)+' m';
  return'resets '+new Date(t*1000).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})};
 const col=v=>v>=95?'var(--red)':v>=80?'#ffb300':'#30d158';
-const bar=(name,v,t)=>h('div',{class:'clrow'+(old?' old':'')},h('div',{class:'clh'},h('span',{text:name}),h('b',{text:v!=null?Math.round(v)+'%':'–'})),
+const bar=(name,v,t,old)=>h('div',{class:'clrow'+(old?' old':'')},h('div',{class:'clh'},h('span',{text:name}),h('b',{text:v!=null?Math.round(v)+'%':'–'})),
  h('div',{class:'clbar'},h('i',{style:`width:${Math.min(100,Math.max(0,v||0))}%;background:${col(v||0)}`})),h('div',{class:'sub',text:rt(t)}));
-row.append(h('div',{class:'card claude'},h('h2',{text:'Claude usage'}),C.hasS?bar('5-hour session',C.s,C.sr):null,C.hasW?bar('This week',C.w,C.wr):null,
- C.ago<0?h('div',{class:'sub',text:C.err||'Waiting for the first reading from Home Assistant'}):old?h('div',{class:'sub',style:'color:var(--red)',text:'Old reading'+(C.err?' – '+C.err:'')}):null,ctl,box));
-const draw=()=>{ctl.textContent='';ctl.append(h('div',{class:'seg'},[[1,'24 h'],[7,'7 days'],[30,'30 days']].map(([v,t])=>h('button',{class:HG.cd==v?'on':'',text:t,onclick:()=>{HG.cd=v;try{localStorage.setItem('hg',JSON.stringify(HG))}catch(e){}draw()}}))));
- const days=HG.cd||1,gap=(days<=1?600:days<=7?1800:7200)*3+60;hh(-1,days).then(d=>{const ser=[];if(C.hasS)ser.push({n:'5-hour',c:'#d97757',p:d.filter(q=>q[1]!=null).map(q=>[q[0],q[1]/10])});
+const blk=C=>{const old=C.ago<0||C.ago>900;return h('div',{class:'aib'},A.length>1?h('div',{class:'aih',style:'color:'+(PC[C.n]||'#fff'),text:C.n}):null,
+ C.hasS?bar('5-hour'+(C.n=='Claude'?' session':''),C.s,C.sr,old):null,C.hasW?bar('This week',C.w,C.wr,old):null,
+ C.ago<0?h('div',{class:'sub',text:C.err||'Waiting for the first reading from Home Assistant'}):old?h('div',{class:'sub',style:'color:var(--red)',text:'Old reading'+(C.err?' – '+C.err:'')}):null)};
+row.append(h('div',{class:'card claude'},h('h2',{text:A.length>1?'AI usage':A[0].n+' usage'}),A.map(blk),ctl,box));
+const save=()=>{try{localStorage.setItem('hg',JSON.stringify(HG))}catch(e){}};
+const draw=()=>{ctl.textContent='';const pi=Math.min(HG.cp||0,A.length-1),C=A[pi];
+ if(A.length>1)ctl.append(h('div',{class:'seg'},A.map((x,k)=>h('button',{class:k==pi?'on':'',text:x.n,onclick:()=>{HG.cp=k;save();draw()}}))));
+ ctl.append(h('div',{class:'seg'},[[1,'24 h'],[7,'7 days'],[30,'30 days']].map(([v,t])=>h('button',{class:(HG.cd||1)==v?'on':'',text:t,onclick:()=>{HG.cd=v;save();draw()}}))));
+ const days=HG.cd||1,gap=(days<=1?600:days<=7?1800:7200)*3+60;hh(C.r,days).then(d=>{const ser=[];if(C.hasS)ser.push({n:'5-hour',c:PC[C.n]||'#d97757',p:d.filter(q=>q[1]!=null).map(q=>[q[0],q[1]/10])});
   if(C.hasW)ser.push({n:'Week',c:'#4da3ff',p:d.filter(q=>q[2]!=null).map(q=>[q[0],q[2]/10])});const ok=ser.filter(x=>x.p.length>1);box.textContent='';
   if(!ok.length){box.append(h('div',{class:'sub',style:'padding:14px 0',text:'Collecting data – a reading is saved every 10 minutes, so the graph fills in over the next hour or so'}));return}
   plotLines(box,ok,days,'%',0,[0,100],gap)}).catch(()=>{box.textContent='';box.append(h('div',{class:'sub',text:'Graph not available right now'}))})};draw()}
@@ -692,16 +697,19 @@ void handleApiData() {
     w["place"] = cfgWxName; w["temp"] = lroundf(wx.temp); w["feels"] = lroundf(wx.feels); w["text"] = wxText(wx.code);
     w["hi"] = wx.hi; w["lo"] = wx.lo; w["rainHour"] = wx.rainHour; w["rainPct"] = wx.rainPct; w["wind"] = lroundf(wx.wind);
   }
-  if (clOn()) {
-    JsonObject co = doc["claude"].to<JsonObject>();
-    if (cfgClSess.length() && !isnan(clSess)) co["s"] = roundf(clSess * 10) / 10;
-    if (cfgClWeek.length() && !isnan(clWeek)) co["w"] = roundf(clWeek * 10) / 10;
-    if (cfgClSess.length()) co["hasS"] = true;
-    if (cfgClWeek.length()) co["hasW"] = true;
-    if (clSessR) co["sr"] = (long)clSessR;
-    if (clWeekR) co["wr"] = (long)clWeekR;
-    co["ago"] = clAt ? (long)((millis() - clAt) / 1000) : -1;
-    if (haErr.length()) co["err"] = haErr;
+  if (clOn()) {                                    // AI usage: [{n:"Claude", r:-1, s, w, ...}, {n:"Codex", r:-2, ...}]
+    JsonArray aa = doc["ai"].to<JsonArray>();
+    for (int p = 0; p < AI_N; p++) {
+      if (!aiOn(p)) continue;
+      AiProv &a = ai[p]; JsonObject co = aa.add<JsonObject>();
+      co["n"] = a.name; co["r"] = -p - 1;
+      if (a.e[0].length()) { co["hasS"] = true; if (!isnan(a.v[0])) co["s"] = roundf(a.v[0] * 10) / 10; }
+      if (a.e[1].length()) { co["hasW"] = true; if (!isnan(a.v[1])) co["w"] = roundf(a.v[1] * 10) / 10; }
+      if (a.r[0]) co["sr"] = (long)a.r[0];
+      if (a.r[1]) co["wr"] = (long)a.r[1];
+      co["ago"] = a.at ? (long)((millis() - a.at) / 1000) : -1;
+      if (haErr.length()) co["err"] = haErr;
+    }
   }
   if (haConn() && haN > 0) {
     JsonObject ho = doc["home"].to<JsonObject>();
@@ -1200,17 +1208,25 @@ void handleSettings() {
   h += "<button type='button' class='b2' onclick='haMore()'>+ Add a room</button>";
   h += "<small>Up to " + String(HA_MAX) + " rooms. Press <b>Find sensors</b> to tick the ones you want from a list; &times; removes a room. Long-press the board's screen and pick <b>Home</b>.</small>";
   h += checkbox("haclk", cfgHaClock, "Show the rooms on the idle clock too");
-  h += "<label style='margin-top:22px;font-size:15px;color:#eee'>Claude usage</label>"
-       "<small>Your Claude 5-hour and weekly usage limits, from a Claude usage integration in Home Assistant (for example <b>Claude Usage</b> in HACS). "
-       "Install it, then press <b>Find sensors</b> above and the board picks the sensors. Shown in the <b>Claude</b> app on the board and on the dashboard. "
-       "<a href='https://github.com/acemods/SubCounter/blob/main/docs/CLAUDE-USAGE.md' target='_blank'>Help</a></small>";
-  h += "<div class='hac' id='clbox'>";
-  { const char *nm[] = { "cls", "clw", "clsr", "clwr" }, *lb[] = { "5-hour session usage (%)", "Weekly usage (%)", "Session reset time (optional)", "Weekly reset time (optional)" }, *ce[] = { "u", "u", "r", "r" };
-    const String *v[] = { &cfgClSess, &cfgClWeek, &cfgClSessR, &cfgClWeekR };
-    for (int k = 0; k < 4; k++)
-      h += "<label>" + String(lb[k]) + "</label><input name='" + nm[k] + "' data-e='" + ce[k] + "' autocapitalize='off' spellcheck='false' placeholder='sensor.claude_usage_...' value='" + htmlEscape(*v[k]) + "'>"; }
-  h += "</div>";
-  h += checkbox("clclk", cfgClClock, "Show Claude usage on the idle clock too");
+  { // AI usage: Claude and Codex (ChatGPT), each with four sensors
+    const char *ttl[AI_N] = { "Claude usage", "Codex usage (ChatGPT)" };
+    const char *intro[AI_N] = { "Your Claude 5-hour and weekly limits, from the <b>Claude Usage</b> integration (HACS).",
+                                "Your ChatGPT plan's Codex 5-hour and weekly limits, from the <b>Codex-LB Rates</b> integration (HACS custom repository)." };
+    const char *nm[AI_N][4] = { { "cls", "clw", "clsr", "clwr" }, { "cx5", "cxw", "cx5r", "cxwr" } };
+    const char *ce[AI_N][4] = { { "u", "u", "r", "r" }, { "U", "U", "R", "R" } };
+    const char *lb[4] = { "5-hour usage (%)", "Weekly usage (%)", "5-hour reset time (optional)", "Weekly reset time (optional)" };
+    for (int p = 0; p < AI_N; p++) {
+      h += "<label style='margin-top:22px;font-size:15px;color:#eee'>" + String(ttl[p]) + "</label><small>" + intro[p] +
+           " Install it, then press <b>Find sensors</b> above and the board picks the sensors. "
+           "<a href='https://github.com/acemods/SubCounter/blob/main/docs/CLAUDE-USAGE.md' target='_blank'>Help</a></small>";
+      h += "<div class='hac' id='" + String(p ? "cxbox" : "clbox") + "'>";
+      for (int k = 0; k < 4; k++)
+        h += "<label>" + String(lb[k]) + "</label><input name='" + nm[p][k] + "' data-e='" + ce[p][k] + "' autocapitalize='off' spellcheck='false' placeholder='sensor...' value='" + htmlEscape(ai[p].e[k]) + "'>";
+      h += "</div>";
+    }
+    h += checkbox("cxleft", ai[1].left, "The Codex sensors show % left (Codex-LB Rates does): show it as % used, like Claude");
+  }
+  h += checkbox("clclk", cfgClClock, "Show AI usage on the idle clock too");
   h += checkbox("clalert", cfgClAlert, "Pop up on the board when a limit passes 80% and 95%");
   h += FPSTR(HA_JS);
 
@@ -1475,8 +1491,9 @@ void handleSave() {
       rooms += n + "|" + t + "|" + hu + "\n";
     }
     cfgHaRooms = rooms;
-    String *cv[] = { &cfgClSess, &cfgClWeek, &cfgClSessR, &cfgClWeekR }; const char *cn[] = { "cls", "clw", "clsr", "clwr" };
-    for (int k = 0; k < 4; k++) { String x = server.arg(cn[k]); x.trim(); *cv[k] = x; }
+    { const char *cn[AI_N][4] = { { "cls", "clw", "clsr", "clwr" }, { "cx5", "cxw", "cx5r", "cxwr" } };
+      for (int p = 0; p < AI_N; p++) for (int k = 0; k < 4; k++) { String x = server.arg(cn[p][k]); x.trim(); ai[p].e[k] = x; } }
+    ai[1].left = server.arg("cxleft") == "1";
     cfgClClock = server.arg("clclk") == "1";
     cfgClAlert = server.arg("clalert") == "1";
   }
@@ -1572,7 +1589,8 @@ void handleDebug() {
   o += "\nOpen connections: YouTube " + String(connYT.cli ? "yes" : "no") + ", Twitch " + String(connTW.cli ? "yes" : "no") +
        ", Spotify " + String(connSP.cli ? "yes" : "no") + "\nBiggest free block now " + String(ESP.getMaxAllocHeap()) + "\n";
   if (fsOk) o += "Storage used " + String(LittleFS.usedBytes() / 1024) + " of " + String(LittleFS.totalBytes() / 1024) + " KB\n";
-  if (clOn()) o += "Claude usage: " + (clAt ? "session " + (isnan(clSess) ? String("-") : String(clSess, 0)) + "%, week " + (isnan(clWeek) ? String("-") : String(clWeek, 0)) + "%, read " + String((millis() - clAt) / 1000) + " s ago" : String("no reading yet")) + "\n";
+  for (int p = 0; p < AI_N; p++) if (aiOn(p)) { AiProv &a = ai[p];
+    o += String(a.name) + " usage: " + (a.at ? "5-hour " + (isnan(a.v[0]) ? String("-") : String(a.v[0], 0)) + "%, week " + (isnan(a.v[1]) ? String("-") : String(a.v[1], 0)) + "% used, read " + String((millis() - a.at) / 1000) + " s ago" : String("no reading yet")) + "\n"; }
   if (haOn()) o += "Home Assistant: " + String(haN) + " room(s), " + (haOkAt ? "last answer " + String((millis() - haOkAt) / 1000) + " s ago" : String("no answer yet")) +
                    (haErr.length() ? ", " + haErr : String("")) + "\n";
   server.send(200, "text/plain; charset=utf-8", o);

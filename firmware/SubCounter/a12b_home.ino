@@ -78,7 +78,6 @@ void haAppend(const String &p, const HaSample &smp, time_t now, bool trim) {
   if (in) in.close(); if (out) out.close();
   LittleFS.remove(p); LittleFS.rename("/hatmp.bin", p);
 }
-#define CL_HIST "/cl.bin"                        // Claude usage: session % in t10, weekly % in h10
 // Runs on the network task holding the data lock. It copies the readings, then lets go of the
 // lock while it writes the files, so the screen and web pages don't wait for the storage.
 void haRecord() {
@@ -86,7 +85,7 @@ void haRecord() {
   time_t now = nowT();
   if (haLastRec && now - haLastRec < HA_REC_EVERY) return;
   haLastRec = now;
-  String path[HA_MAX + 1]; HaSample smp[HA_MAX + 1]; int n = 0;
+  String path[HA_MAX + AI_N]; HaSample smp[HA_MAX + AI_N]; int n = 0;
   for (int i = 0; i < haN; i++) {
     HaRoom &r = haRoom[i];
     if (!r.at || millis() - r.at > 120000UL) continue;          // nothing fresh from this room
@@ -95,9 +94,11 @@ void haRecord() {
     if (x.t10 == HA_NA_T && x.h10 == HA_NA_H) continue;
     path[n] = haHistPath(r); smp[n++] = x;
   }
-  if (clOn() && clAt && millis() - clAt < 120000UL && (!isnan(clSess) || !isnan(clWeek))) {
-    HaSample x = { (uint32_t)now, isnan(clSess) ? (int16_t)HA_NA_T : (int16_t)lroundf(clSess * 10), isnan(clWeek) ? (uint16_t)HA_NA_H : (uint16_t)lroundf(clWeek * 10) };
-    path[n] = CL_HIST; smp[n++] = x;
+  for (int p = 0; p < AI_N; p++) {                // AI usage: 5-hour % in t10, weekly % in h10
+    AiProv &a = ai[p];
+    if (!aiOn(p) || !a.at || millis() - a.at > 120000UL || (isnan(a.v[0]) && isnan(a.v[1]))) continue;
+    HaSample x = { (uint32_t)now, isnan(a.v[0]) ? (int16_t)HA_NA_T : (int16_t)lroundf(a.v[0] * 10), isnan(a.v[1]) ? (uint16_t)HA_NA_H : (uint16_t)lroundf(a.v[1] * 10) };
+    path[n] = a.hist; smp[n++] = x;
   }
   static bool cleaned = false; bool clean = !cleaned; cleaned = true;
   static time_t lastTrim = 0; bool trim = !lastTrim || now - lastTrim > 86400; if (trim) lastTrim = now;   // old readings: once a day
@@ -106,18 +107,18 @@ void haRecord() {
   for (int k = 0; k < n; k++) haAppend(path[k], smp[k], now, trim);
 }
 
-void clStore(const String *st, const String *unit, const int *code, const String *ent);
-#define HA_POLL_MAX (HA_MAX * 2 + 4)
+void aiStore(int p, const String *st, const String *unit, const String *rat, const int *code);
+#define HA_POLL_MAX (HA_MAX * 2 + AI_N * 4)
 void haPoll() {
   if (!haOn()) return;
   String base = haBase(cfgHaUrl), auth = "Bearer " + cfgHaToken;
   bool tls = base.startsWith("https://");
-  String ent[HA_POLL_MAX], st[HA_POLL_MAX], unit[HA_POLL_MAX]; int code[HA_POLL_MAX]; int nj = 0;
+  String ent[HA_POLL_MAX], st[HA_POLL_MAX], unit[HA_POLL_MAX], rat[HA_POLL_MAX]; int code[HA_POLL_MAX]; int nj = 0;
   for (int i = 0; i < haN; i++) { ent[nj++] = haRoom[i].tEnt; ent[nj++] = haRoom[i].hEnt; }
-  int cl0 = nj;                                   // then the four Claude sensors (any may be blank)
-  ent[nj++] = cfgClSess; ent[nj++] = cfgClWeek; ent[nj++] = cfgClSessR; ent[nj++] = cfgClWeekR;
+  int cl0 = nj;                                   // then four sensors for each AI service (any may be blank)
+  for (int p = 0; p < AI_N; p++) for (int k = 0; k < 4; k++) ent[nj++] = aiOn(p) ? ai[p].e[k] : String("");
   for (int j = 0; j < nj; j++) code[j] = 0;
-  JsonDocument filter; filter["state"] = true; filter["attributes"]["unit_of_measurement"] = true;
+  JsonDocument filter; filter["state"] = true; filter["attributes"]["unit_of_measurement"] = true; filter["attributes"]["resets_at"] = true;
   {
     NetIO io;                                    // the screen and web pages keep going while we wait
     WiFiClient plain; WiFiClientSecure sec; if (tls) sec.setInsecure();
@@ -133,6 +134,7 @@ void haPoll() {
         if (!deserializeJson(d, body, DeserializationOption::Filter(filter))) {
           st[j] = String((const char *)(d["state"] | ""));
           unit[j] = String((const char *)(d["attributes"]["unit_of_measurement"] | ""));
+          rat[j] = String((const char *)(d["attributes"]["resets_at"] | ""));   // Codex-LB Rates keeps the exact reset time here
         }
       }
       http.end();
@@ -154,7 +156,7 @@ void haPoll() {
   }
   for (int j = cl0; j < nj; j++)
     if (ent[j].length() && code[j] != 200 && code[j] != 0 && !err.length()) err = code[j] == 404 ? "Sensor not found: " + ent[j] : haCodeText(code[j]);
-  if (clOn()) { clStore(st + cl0, unit + cl0, code + cl0, ent + cl0); if (clAt && millis() - clAt < 5000) any = true; }
+  for (int p = 0; p < AI_N; p++) if (aiOn(p)) { int o = cl0 + 4 * p; aiStore(p, st + o, unit + o, rat + o, code + o); if (ai[p].at && millis() - ai[p].at < 5000) any = true; }
   haErr = err;
   if (any) { haOkAt = millis(); haRecord(); }
   netHaRefreshed = true;
@@ -275,7 +277,7 @@ function haUsed(){return new Set(haRows().flatMap(r=>[...r.querySelectorAll('[da
 function haSel(r){r.querySelectorAll('[data-e]').forEach(i=>{if(i.tagName=='SELECT')return;const c=i.dataset.e,s=document.createElement('select');s.name=i.name;s.dataset.e=c;
  s.append(new Option({t:'No temperature sensor',h:'No humidity sensor'}[c]||'None',''));const list=HAS.filter(x=>x.c==c);
  if(i.value&&!list.some(x=>x.e==i.value))s.append(new Option(i.value+' (not in Home Assistant now)',i.value));
- for(const x of list)s.append(new Option((c=='r'?x.v.slice(0,16).replace('T',' '):x.v+(x.u||''))+'  ·  '+x.e.replace(/^sensor\./,''),x.e));s.value=i.value;s.onchange=haList;i.replaceWith(s)})}
+ for(const x of list)s.append(new Option((c=='r'||c=='R'?x.v.slice(0,16).replace('T',' '):x.v+(x.u||''))+'  ·  '+x.e.replace(/^sensor\./,''),x.e));s.value=i.value;s.onchange=haList;i.replaceWith(s)})}
 function haList(){const box=document.getElementById('halist');box.textContent='';if(!HAS.length)return;const used=haUsed();
  const hd=document.createElement('label');hd.textContent='Sensors in Home Assistant (tick to show on the board)';box.append(hd);
  for(const g of haGroups()){const l=document.createElement('label');l.className='hal';const cb=document.createElement('input');cb.type='checkbox';
@@ -291,13 +293,19 @@ function haTick(g,on){const rows=haRows();
  else for(const r of rows){const t=r.querySelector('[data-e=t]').value,h=r.querySelector('[data-e=h]').value;if((g.t&&t==g.t.e)||(g.h&&h==g.h.e))haClear(r)}
  if(!rows.some(r=>r.style.display!='none'))rows[0].style.display='';
  haList()}
-// Claude usage: turn its four boxes into lists of the Claude sensors and pick the likely ones
-function clFill(){const box=document.getElementById('clbox');if(!box)return'';const n=HAS.filter(x=>x.c=='u'||x.c=='r').length;
- if(!n)return' No Claude usage sensors found (see the help link under Claude usage).';haSel(box);let picked=0;
- const other=/sonnet|opus|fable|haiku|design|extra|credit|limit_usage$/;
- const pick=(sel,c,re)=>{if(sel.value)return;const L=HAS.filter(x=>x.c==c&&re.test(x.e)),b=L.find(x=>!other.test(x.e))||L[0];if(b){sel.value=b.e;picked++}};
- const g=k=>box.querySelector('[name='+k+']');pick(g('cls'),'u',/session/);pick(g('clw'),'u',/week/);pick(g('clsr'),'r',/session/);pick(g('clwr'),'r',/week/);
- return ` Found ${n} Claude usage sensor${n==1?'':'s'}`+(picked?` and picked ${picked} under Claude usage \u2013 check them`:'')+'.'}
+// AI usage: turn each service's four boxes into lists of its sensors and pick the likely ones
+function clFill(){let msg='',found=0;
+ for(const [id,cu,cr,keys] of [['clbox','u','r',['cls','clw','clsr','clwr']],['cxbox','U','R',['cx5','cxw','cx5r','cxwr']]]){
+  const box=document.getElementById(id);if(!box)continue;const n=HAS.filter(x=>x.c==cu||x.c==cr).length;if(!n)continue;found+=n;haSel(box);let picked=0;
+  const g=k=>box.querySelector('[name='+k+']'),txt=x=>(x.e+' '+x.n).toLowerCase();
+  // Claude: skip per-model and extra-usage sensors. Codex: prefer "% left" sensors (the board turns them into % used)
+  const other=/sonnet|opus|fable|haiku|design|extra|credit|limit_usage$/,week=/week|7.?d|seven|secondary/,five=/5.?h|five|hour|primary|session/;
+  const pick=(sel,c,re,not)=>{if(!sel||sel.value)return;let L=HAS.filter(x=>x.c==c&&re.test(txt(x))&&!(not&&not.test(txt(x))));
+   const b=L.find(x=>!other.test(txt(x))&&!/used/.test(txt(x)))||L.find(x=>!other.test(txt(x)))||L[0];if(b){sel.value=b.e;picked++}};
+  pick(g(keys[0]),cu,five,week);pick(g(keys[1]),cu,week);pick(g(keys[2]),cr,five,week);pick(g(keys[3]),cr,week);
+  if(id=='cxbox'){const cb=document.querySelector('[name=cxleft]'),v=g('cx5').value||g('cxw').value;if(cb&&v)cb.checked=!/used/.test(v.toLowerCase())}
+  msg+=` Found ${n} ${id=='clbox'?'Claude':'Codex'} usage sensor${n==1?'':'s'}`+(picked?` and picked ${picked} \u2013 check them`:'')+'.'}
+ return found?msg:' No Claude or Codex usage sensors found (see Help under Claude usage).'}
 function haFind(){const u=document.getElementById('haurl'),t=document.getElementById('hatoken');haMsg('Asking Home Assistant...');
  fetch('/ha/find',{method:'POST',body:new URLSearchParams({url:u.value,token:t.value})}).then(r=>r.json()).then(j=>{if(j.err){haMsg(j.err);return}
   if(j.url&&j.url!=u.value.replace(/\/+$/,''))u.value=j.url;HAS=j.s||[];haRows().forEach(haSel);
@@ -335,11 +343,14 @@ int haFindAt(const String &base, const String &token, JsonArray out, int &nT, in
         const char *c = nullptr;
         if (dc == "temperature") { c = "t"; nT++; }
         else if (dc == "humidity") { c = "h"; nH++; }
-        else {                                        // Claude usage sensors: a % or a reset time, with "claude" in the name
+        else {                                        // AI usage sensors: a % or a reset time, with "claude" or "codex" in the name
           String nm = e["attributes"]["friendly_name"] | ""; nm.toLowerCase();
-          if (id.indexOf("claude") < 0 && nm.indexOf("claude") < 0) continue;
+          bool isCl = id.indexOf("claude") >= 0 || nm.indexOf("claude") >= 0;
+          bool isCx = !isCl && (id.indexOf("codex") >= 0 || nm.indexOf("codex") >= 0 || id.indexOf("chatgpt") >= 0 || nm.indexOf("chatgpt") >= 0);
+          if (!isCl && !isCx) continue;
           String u = e["attributes"]["unit_of_measurement"] | "";
-          if (dc == "timestamp") c = "r"; else if (u == "%") c = "u"; else continue;
+          bool rst = dc == "timestamp" || (isCx && (id.indexOf("reset") >= 0 || nm.indexOf("reset") >= 0) && id.indexOf("credit") < 0 && nm.indexOf("credit") < 0);
+          if (rst) c = isCl ? "r" : "R"; else if (u == "%") c = isCl ? "u" : "U"; else continue;
           nC++;
         }
         if (out.size() >= 120) continue;
@@ -363,8 +374,8 @@ void handleHomeHist() {
   server.setContentLength(CONTENT_LENGTH_UNKNOWN);
   server.send(200, "application/json", "");
   server.sendContent("[");
-  if (((r >= 0 && r < haN) || r == -1) && fsOk) {         // r=-1: Claude usage
-    File f = LittleFS.open(r == -1 ? String(CL_HIST) : haHistPath(haRoom[r]), "r");
+  if (((r >= 0 && r < haN) || (r < 0 && -r <= AI_N)) && fsOk) {   // r=-1: Claude usage, -2: Codex
+    File f = LittleFS.open(r < 0 ? String(ai[-r - 1].hist) : haHistPath(haRoom[r]), "r");
     if (f) {
       time_t from = nowT() - (time_t)days * 86400; long lastB = -1;
       String chunk; bool first = true; HaSample s;

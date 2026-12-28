@@ -1,7 +1,7 @@
 {
- "version": "14.9",
- "app": "SubCounter-v14.9-APP-ONLY.bin",
- "size": 1883280,
- "md5": "bb43425eaa0b8f16bac5d0eeb29e4a7c",
- "notes": "Fixes a half-second screen pause every 10 minutes while saving Home Assistant and Claude usage history."
+ "version": "15.0",
+ "app": "SubCounter-v15.0-APP-ONLY.bin",
+ "size": 1889616,
+ "md5": "543964781abcc087a37f6efe6a4a70f6",
+ "notes": "AI usage: ChatGPT Codex 5-hour and weekly limits alongside Claude, on the board, the idle clock and the dashboard (via the Codex-LB Rates Home Assistant integration)."
 }

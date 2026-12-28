@@ -500,9 +500,9 @@ void drawClock() {
 // every 4 s (with a rain warning as one of the turns when rain is on the way)
 int clockTurn = 0, clockTurns = 1;
 void drawClockBottom() {
-  String g[HA_MAX + 1]; int n = haClockGroups(g, HA_MAX, gfx->width() - 16);
-  String cl = clClockLine(); int clK = -1;
-  if (cl.length()) { clK = n; g[n++] = cl; }
+  String g[HA_MAX + AI_N]; uint16_t gc[HA_MAX + AI_N]; int n = haClockGroups(g, HA_MAX, gfx->width() - 16);
+  for (int k = 0; k < n; k++) gc[k] = C_HA;
+  n += aiClockLines(g + n, gc + n);
   bool rain = wx.ok && wx.rainHour >= 0;
   clockTurns = max(1, n + (rain ? 1 : 0));
   int k = clockTurn % clockTurns;
@@ -510,7 +510,7 @@ void drawClockBottom() {
   if (rain && k == n) {
     char b[40]; snprintf(b, sizeof(b), "Rain around %02d:00", wx.rainHour);
     ftC(168, b, F_S, C_BLUE, gfx->width());
-  } else if (k < n) ftC(168, fit(g[k], F_S, gfx->width() - 16), F_S, k == clK ? C_CLAUDE : C_HA, gfx->width());
+  } else if (k < n) ftC(168, fit(g[k], F_S, gfx->width() - 16), F_S, gc[k], gfx->width());
 }
 
 // ── Home menu ───────────────────────────────────────────────────────────────
@@ -562,7 +562,7 @@ void drawMenu() {
   gfx->fillScreen(C_BG);
   ftR(gfx->width() - 6, 14, "v" FW_VERSION, F_XS, C_DKGREY);
   if (updAvail) ft(6, 14, "v" + updVer + " available - swipe to Device", F_XS, C_GOLD);
-  const char *names[MENU_TILES] = { "Creators", "Weather", "Spotify", "Home", "Claude", "Device", "Summary" };
+  const char *names[MENU_TILES] = { "Creators", "Weather", "Spotify", "Home", "AI usage", "Device", "Summary" };
   menuPage = constrain(menuPage, 0, menuPages() - 1);
   int w = gfx->width() / MENU_PER_PAGE;
   for (int s = 0; s < MENU_PER_PAGE; s++) {
@@ -647,7 +647,7 @@ void openApp(int a) {
   if (app == APP_SP) { lastSpPoll = 0; spFails = 0; spWait = 3000; }
   if (app == APP_WX && !wx.ok) lastWxFetch = 0;
   if (app == APP_HA) { homeCard = 0; if (!haOkAt) lastHaFetch = 0; }
-  if (app == APP_CL && !clAt) lastHaFetch = 0;
+  if (app == APP_CL && !ai[0].at && !ai[1].at) lastHaFetch = 0;
   gfx->fillScreen(C_BG);
   drawApp();
 }

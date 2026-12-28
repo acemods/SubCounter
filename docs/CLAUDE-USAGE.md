@@ -1,10 +1,10 @@
-# Claude usage on SubCounter
+# Claude and Codex (ChatGPT) usage on SubCounter
 
 SubCounter can show how much of your Claude plan's **5-hour session** and **weekly** limits you've used, with when each one resets. The numbers come from your Claude account, so they're the same whichever computer you use Claude on.
 
 <img src="images/claude-card.png" width="420" alt="Claude usage card on the dashboard">
 
-You need v14.8 or later, and the board already connected to Home Assistant (see [Home Assistant](HOME-ASSISTANT.md)).
+For Codex you need v15.0 or later (Claude: v14.8), and the board already connected to Home Assistant (see [Home Assistant](HOME-ASSISTANT.md)).
 
 ## How it works
 
@@ -49,10 +49,24 @@ Home Assistant now has sensors such as **Session Usage**, **Session Reset Time**
 
 If the board uses a separate non-admin Home Assistant user (recommended), it can still read these sensors. Nothing extra is needed.
 
+## 2b. Codex (ChatGPT) usage: install Codex-LB Rates
+
+The limits that ChatGPT plans show as percentages are the **Codex** limits (OpenAI's coding agent): a 5-hour window and a weekly one. OpenAI sometimes changes or pauses the 5-hour window, so the board copes with only one.
+
+Codex-LB Rates isn't in HACS's built-in list. Add it as a custom repository:
+
+1. **HACS** → **⋮** (top right) → **Custom repositories**.
+2. Repository: `https://github.com/uniskela/codex-lb-rates`, Type: **Integration** → **Add**.
+3. Search HACS for **Codex-LB Rates** → **Download**, then restart Home Assistant.
+4. Settings → Devices & Services → **Add Integration** → **Codex-LB Rates** → choose **ChatGPT / Codex CLI**.
+5. Sign in with the recommended **device code**: you're given a code to enter on OpenAI's site.
+
+It reports **% left**. The board turns that into % used, so it matches Claude (*The Codex sensors show % left* in settings, ticked automatically). Its reset sensors are countdowns: the board uses the exact time they keep in their `resets_at` attribute.
+
 ## 3. Pick the sensors on the board
 
 1. Open the board's **Settings** page → **Home Assistant**.
-2. Press **Find sensors**. Under **Claude usage**, the board picks the session %, weekly %, and both reset-time sensors. Check them (the dropdowns show each sensor's current value).
+2. Press **Find sensors**. Under **Claude usage** and **Codex usage (ChatGPT)**, the board picks each one's 5-hour %, weekly %, and both reset-time sensors. Check them (the dropdowns show each sensor's current value).
 3. Choose whether to show Claude usage on the idle clock, and whether to pop up on the board at 80% and 95%.
 4. Press **Save**. The board restarts.
 
@@ -60,17 +74,18 @@ The reset-time sensors are optional. Without them you get the percentages but no
 
 ## Where it appears
 
-- **On the board:** long-press the screen → swipe to the second menu page → **Claude**. Two gauges: 5-hour session and this week, with reset countdowns. Green below 80%, amber from 80%, red from 95%. Shake or press BOOT to refresh.
+- **On the board:** long-press the screen → swipe to the second menu page → **AI usage**. With one service: two gauges, 5-hour and this week. With both: a block each with bars. Either way with reset countdowns. Green below 80%, amber from 80%, red from 95%. Shake or press BOOT to refresh.
 - **Pop-ups:** when a limit passes 80% and again at 95% (not on the first reading after start-up).
 - **Phone notifications:** tick *Claude usage passes 80% / 95%* under Notifications in settings (needs ntfy set up).
 - **Idle clock:** "Claude 42% - week 18%" takes its turn on the bottom line.
-- **Dashboard:** a **Claude usage** card with bars, reset times and a graph over 24 hours, 7 days or 30 days. The board saves a reading every 10 minutes and keeps 31 days.
+- **Dashboard:** an **AI usage** card (with Claude / Codex buttons for the graph when you have both) with bars, reset times and a graph over 24 hours, 7 days or 30 days. The board saves a reading every 10 minutes and keeps 31 days.
 
 ## If it doesn't work
 
 | What you see | What to do |
 |---|---|
-| *No Claude usage sensors found* after Find sensors | Check the Claude Usage integration is set up and its sensors show values in Home Assistant (Settings → Devices & Services → Claude Usage). The board finds sensors with "claude" in their name. |
+| *No Claude or Codex usage sensors found* after Find sensors | Check the integration is set up and its sensors show values in Home Assistant (Settings → Devices & Services). The board finds sensors with "claude", "codex" or "chatgpt" in their name. |
+| Codex shows the opposite of what you expect (e.g. 90% when you've barely used it) | Untick or tick *The Codex sensors show % left* in settings to match the sensors you picked. |
 | Gauges show **--** | The sensor is *unavailable* in Home Assistant. Open it there: the integration may need you to sign in again, or Anthropic may be limiting requests. |
 | *Sensor not found: sensor.xxx* | The sensor was renamed in Home Assistant (this happens if Anthropic renames a limit). Press **Find sensors** again and pick the new one. |
 | **Old reading** | The board hasn't had an answer from Home Assistant for 15 minutes. `/debug` shows the last answer and any error. |

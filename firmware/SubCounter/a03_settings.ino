@@ -157,10 +157,9 @@ void loadSettings() {
   cfgHaToken  = prefs.getString("hatok", "");
   cfgHaRooms  = prefs.getString("harooms", "");
   cfgHaClock  = prefs.getBool("haclk", true);
-  cfgClSess   = prefs.getString("cls", "");
-  cfgClWeek   = prefs.getString("clw", "");
-  cfgClSessR  = prefs.getString("clsr", "");
-  cfgClWeekR  = prefs.getString("clwr", "");
+  { const char *k[AI_N][4] = { { "cls", "clw", "clsr", "clwr" }, { "cx5", "cxw", "cx5r", "cxwr" } };
+    for (int p = 0; p < AI_N; p++) for (int j = 0; j < 4; j++) ai[p].e[j] = prefs.getString(k[p][j], ""); }
+  ai[1].left  = prefs.getBool("cxleft", true);
   cfgClClock  = prefs.getBool("clclk", true);
   cfgClAlert  = prefs.getBool("clalert", true);
   g0Saved     = prefs.isKey("g0z");
@@ -229,10 +228,9 @@ void saveSettings() {
   prefs.putString("hatok", cfgHaToken);
   prefs.putString("harooms", cfgHaRooms);
   prefs.putBool("haclk", cfgHaClock);
-  prefs.putString("cls", cfgClSess);
-  prefs.putString("clw", cfgClWeek);
-  prefs.putString("clsr", cfgClSessR);
-  prefs.putString("clwr", cfgClWeekR);
+  { const char *k[AI_N][4] = { { "cls", "clw", "clsr", "clwr" }, { "cx5", "cxw", "cx5r", "cxwr" } };
+    for (int p = 0; p < AI_N; p++) for (int j = 0; j < 4; j++) prefs.putString(k[p][j], ai[p].e[j]); }
+  prefs.putBool("cxleft", ai[1].left);
   prefs.putBool("clclk", cfgClClock);
   prefs.putBool("clalert", cfgClAlert);
   prefs.end();

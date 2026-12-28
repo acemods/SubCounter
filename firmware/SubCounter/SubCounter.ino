@@ -58,7 +58,7 @@
 #undef INADDR_NONE
 #endif
 #define HOSTNAME "subcounter"
-#define FW_VERSION "14.9"     // shown on start-up, home menu, settings, update page and dashboard
+#define FW_VERSION "15.0"     // shown on start-up, home menu, settings, update page and dashboard
 
 // ── Pins (ESP32-C6 version of the board) ────────────────────────────────────
 #define LCD_SCK   1
@@ -457,11 +457,22 @@ void haParse() {
   }
 }
 // Claude usage (5-hour session and weekly limits), from sensors a Claude usage integration adds to Home Assistant
-String cfgClSess, cfgClWeek, cfgClSessR, cfgClWeekR;   // entity ids: session %, weekly %, and when each resets
-bool   cfgClClock = true, cfgClAlert = true;
-float  clSess = NAN, clWeek = NAN; time_t clSessR = 0, clWeekR = 0; unsigned long clAt = 0;
+// AI usage limits (5-hour and weekly) from usage integrations in Home Assistant: 0 Claude, 1 Codex (ChatGPT)
+#define AI_N 2
+struct AiProv {
+  const char *name, *key, *hist; uint16_t col;
+  String e[4];                 // entity ids: 5-hour %, weekly %, 5-hour reset time, weekly reset time
+  bool left = false;           // the % sensors give what's LEFT (Codex-LB Rates) rather than what's used
+  float v[2] = { NAN, NAN };   // % used: 5-hour, week
+  time_t r[2] = { 0, 0 };      // when each resets
+  unsigned long at = 0;        // millis() of the last answer
+  int level[2] = { -1, -1 };   // 0 below 80%, 1 from 80%, 2 from 95% (-1: no reading yet)
+};
+AiProv ai[AI_N] = { { "Claude", "cl", "/cl.bin", 0xDBAA }, { "Codex", "cx", "/cx.bin", 0x1E0F } };
+bool   cfgClClock = true, cfgClAlert = true;   // both services: idle-clock line and pop-ups
 bool haConn() { return cfgHaUrl.length() && cfgHaToken.length(); }
-bool clOn() { return haConn() && (cfgClSess.length() || cfgClWeek.length()); }
+bool aiOn(int p) { return haConn() && (ai[p].e[0].length() || ai[p].e[1].length()); }
+bool clOn() { return aiOn(0) || aiOn(1); }    // any AI usage set up
 bool haOn() { return haConn() && (haN > 0 || clOn()); }
 
 #define VT_MAX 110
@@ -480,8 +491,9 @@ void drawMode();
 bool sendOrGiveUp(const String &chunk);
 void drawHome();
 void drawClaude();
+bool aiFresh(int p);
 void drawClaudeIcon(int cx, int cy);
-String clClockLine();
+int aiClockLines(String *out, uint16_t *col);
 String clResetText(time_t r);
 void showClaudeAlert(int which, int level, int pct);
 void drawHaIcon(int cx, int cy);
